@@ -15,6 +15,6 @@ public class ProductController {
  @GetMapping("/products/{slug}") public ProductPublicDTO detail(@PathVariable String slug){return service.publicBySlug(slug);}
  @GetMapping("/admin/products") @PreAuthorize("hasRole('ADMIN')") public List<ProductAdminDTO> adminList(){return service.adminList();}
  @PostMapping("/admin/products") @PreAuthorize("hasRole('ADMIN')") public ResponseEntity<ProductAdminDTO> create(@RequestBody ProductAdminDTO dto){return ResponseEntity.status(HttpStatus.CREATED).body(service.adminSave(dto));}
- @PutMapping("/admin/products/{id}") @PreAuthorize("hasRole('ADMIN')") public ProductAdminDTO update(@PathVariable Long id,@RequestBody ProductAdminDTO dto){return service.adminSave(new ProductAdminDTO(id,dto.sku(),dto.slug(),dto.title(),dto.category(),dto.costPrice(),dto.price(),dto.profit(),dto.profitMarginPercent(),dto.discountPercent(),dto.stock(),dto.status(),dto.imageUrl(),dto.description()));}
+ @PutMapping("/admin/products/{id}") @PreAuthorize("hasRole('ADMIN')") public ProductAdminDTO update(@PathVariable Long id,@RequestBody ProductAdminDTO dto){return service.adminSave(new ProductAdminDTO(id,dto.sku(),dto.slug(),dto.title(),dto.category(),dto.costPrice(),dto.price(),dto.profit(),dto.profitMarginPercent(),dto.discountPercent(),dto.stock(),dto.status(),dto.imageUrl(),dto.description(),dto.weightGrams()));}
  @DeleteMapping("/admin/products/{id}") @PreAuthorize("hasRole('ADMIN')") public ResponseEntity<Void> delete(@PathVariable Long id){service.adminDelete(id);return ResponseEntity.noContent().build();}
 }

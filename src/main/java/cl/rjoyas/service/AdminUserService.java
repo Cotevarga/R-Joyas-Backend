@@ -15,8 +15,10 @@ public class AdminUserService {
  private final UserRepository users;
  private final PasswordEncoder passwords;
  public AdminUserService(UserRepository users,PasswordEncoder passwords){this.users=users;this.passwords=passwords;}
- public record UserRequest(String name,String email,String password,String role,String rut,String phone){}
- public record UserView(Long id,String name,String email,String role,String rut,String phone,String authProvider,java.time.LocalDateTime createdAt){}
+ public record UserRequest(String name,String email,String password,String role,String rut,String phone,Boolean active){
+  public UserRequest(String name,String email,String password,String role,String rut,String phone){this(name,email,password,role,rut,phone,null);}
+ }
+ public record UserView(Long id,String name,String email,String role,String rut,String phone,String authProvider,java.time.LocalDateTime createdAt,boolean active){}
 
  @Transactional(readOnly=true)
  public List<UserView> list(){return users.findAll().stream().map(this::view).toList();}
@@ -39,7 +41,7 @@ public class AdminUserService {
   String email=normalize(request.email());
   users.findByEmail(email).filter(existing->!existing.getId().equals(id))
    .ifPresent(existing->{throw new IllegalArgumentException("El correo ya está registrado");});
-  preventSelfPrivilegeChange(user,request.role());
+  preventSelfPrivilegeChange(user,request.role(),request.active());
   apply(user,request,email);
   if(request.password()!=null&&!request.password().isBlank())user.setPasswordHash(passwords.encode(request.password()));
   return view(users.save(user));
@@ -66,16 +68,19 @@ public class AdminUserService {
  private void apply(User user,UserRequest request,String email){
   user.setName(request.name().trim());user.setEmail(email);user.setRole(request.role().toLowerCase(Locale.ROOT));
   user.setRut(request.rut());user.setPhone(request.phone());
+  if(request.active()!=null)user.setEnabled(request.active());
  }
- private void preventSelfPrivilegeChange(User user,String role){
+ private void preventSelfPrivilegeChange(User user,String role,Boolean active){
   String currentEmail=currentEmail();
   if(currentEmail!=null&&user.getEmail().equalsIgnoreCase(currentEmail)&&!"admin".equalsIgnoreCase(role))
    throw new IllegalStateException("No puedes quitarte el rol administrador");
+  if(currentEmail!=null&&user.getEmail().equalsIgnoreCase(currentEmail)&&Boolean.FALSE.equals(active))
+   throw new IllegalStateException("No puedes desactivar tu propia cuenta administradora");
  }
  private String currentEmail(){
   var authentication=SecurityContextHolder.getContext().getAuthentication();
   return authentication==null?null:authentication.getName();
  }
  private String normalize(String email){return email.trim().toLowerCase(Locale.ROOT);}
- private UserView view(User user){return new UserView(user.getId(),user.getName(),user.getEmail(),user.getRole(),user.getRut(),user.getPhone(),user.getAuthProvider(),user.getCreatedAt());}
+ private UserView view(User user){return new UserView(user.getId(),user.getName(),user.getEmail(),user.getRole(),user.getRut(),user.getPhone(),user.getAuthProvider(),user.getCreatedAt(),user.isEnabled());}
 }

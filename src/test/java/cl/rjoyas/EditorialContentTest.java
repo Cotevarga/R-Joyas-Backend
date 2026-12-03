@@ -1,0 +1,92 @@
+package cl.rjoyas;
+
+import cl.rjoyas.service.AuthService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.Map;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class EditorialContentTest {
+ @Autowired MockMvc mvc;
+ @Autowired AuthService auth;
+
+ @Test void publicEditorialEndpointsServeSeededAboutAndBlogContent() throws Exception {
+  mvc.perform(get("/api/v1/content/about"))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.historyTitle").isNotEmpty())
+   .andExpect(jsonPath("$.qualityParagraphOne", containsString("92,5%")));
+
+  mvc.perform(get("/api/v1/blog"))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.length()").value(4))
+   .andExpect(content().string(containsString("mitos-limpieza-plata")));
+
+  mvc.perform(get("/api/v1/blog/mitos-limpieza-plata"))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.content", containsString("pasta de dientes")));
+ }
+
+ @Test void onlyAdminsCanEditAboutAndManageBlogPosts() throws Exception {
+  mvc.perform(put("/api/v1/admin/content/about").contentType(MediaType.APPLICATION_JSON).content("{}"))
+   .andExpect(status().isForbidden());
+  Map<String,Object> admin = auth.login("mariajosevarga@gmail.com", "test-maria-password");
+  String token = (String) admin.get("accessToken");
+
+  mvc.perform(put("/api/v1/admin/content/about")
+    .header("Authorization", "Bearer " + token)
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("""
+     {"heroTitle":"Nuestra historia","heroIntro":"Introducción editorial","historyTitle":"Plata chilena",
+      "historyParagraphOne":"Tradición de orfebrería","historyParagraphTwo":"Ley 925 nacional",
+      "qualityTitle":"Calidad 925","qualityParagraphOne":"92,5% plata pura","qualityParagraphTwo":"Uso responsable",
+      "passionTitle":"El mejor regalo","passionParagraphOne":"Rodrigo González y su equipo",
+      "passionParagraphTwo":"Atención cercana","quote":"Elegir con sentido"}
+     """))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.heroTitle").value("Nuestra historia"));
+
+  mvc.perform(get("/api/v1/content/about"))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.heroTitle").value("Nuestra historia"));
+
+  String postBody = """
+   {"title":"Guía de prueba","category":"Cuidado","excerpt":"Resumen de prueba",
+    "content":"## Pasos\\nContenido completo","imageUrl":null,"published":true}
+   """;
+  var created = mvc.perform(post("/api/v1/admin/blog")
+    .header("Authorization", "Bearer " + token)
+    .contentType(MediaType.APPLICATION_JSON).content(postBody))
+   .andExpect(status().isCreated())
+   .andExpect(jsonPath("$.slug").value("guia-de-prueba"))
+   .andReturn();
+  String createdJson = created.getResponse().getContentAsString();
+  long postId = new com.fasterxml.jackson.databind.ObjectMapper().readTree(createdJson).get("id").asLong();
+
+  mvc.perform(get("/api/v1/blog/guia-de-prueba"))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.content", containsString("Contenido completo")));
+
+  mvc.perform(put("/api/v1/admin/blog/" + postId)
+    .header("Authorization", "Bearer " + token)
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("""
+     {"title":"Guía actualizada","category":"Cuidado","excerpt":"Resumen actualizado",
+      "content":"Contenido actualizado","published":false}
+     """))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.slug").value("guia-actualizada"));
+
+  mvc.perform(delete("/api/v1/admin/blog/" + postId).header("Authorization", "Bearer " + token))
+   .andExpect(status().isNoContent());
+ }
+}

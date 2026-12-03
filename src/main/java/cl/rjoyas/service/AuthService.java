@@ -36,6 +36,7 @@ public class AuthService {
 
  public Map<String,Object> login(String email,String password){
   User user=users.findByEmail(normalizeEmail(email)).orElseThrow(()->new NoSuchElementException("Credenciales inválidas"));
+  if(!user.isEnabled())throw new NoSuchElementException("La cuenta está desactivada");
   if(user.getPasswordHash()==null||!encoder.matches(password,user.getPasswordHash()))throw new NoSuchElementException("Credenciales inválidas");
   return session(user);
  }
@@ -44,6 +45,7 @@ public class AuthService {
  public Map<String,Object> loginWithGoogle(String email,String name){
   String normalizedEmail=normalizeEmail(email);
   User user=users.findByEmail(normalizedEmail).orElseGet(User::new);
+  if(user.getId()!=null&&!user.isEnabled())throw new NoSuchElementException("La cuenta está desactivada");
   if(user.getId()==null){user.setEmail(normalizedEmail);user.setRole("customer");}
   user.setName(name);
   user.setAuthProvider("google");
