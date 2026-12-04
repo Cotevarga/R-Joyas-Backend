@@ -27,6 +27,8 @@ En Render configure `FRONTEND_URL` como lista separada por comas, por ejemplo `h
 
 Las imágenes subidas se guardan en Cloudinary cuando están configuradas juntas `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`; el backend persiste la `secure_url`. Sin esas tres variables, el almacenamiento usa `APP_FOTOS_DIR` local, que no es persistente en el disco efímero de Render.
 
+Las formas de pago se publican según disponibilidad: Flow usa su configuración existente; Webpay requiere `TRANSBANK_COMMERCE_CODE` y `TRANSBANK_API_KEY`; Mercado Pago requiere `MERCADOPAGO_ACCESS_TOKEN` y `MERCADOPAGO_WEBHOOK_SECRET`. `*_ENVIRONMENT` selecciona sandbox/pruebas (`SANDBOX` para Flow, `TEST` para Transbank y Mercado Pago) o producción según el proveedor. La transferencia manual se habilita al guardar los datos bancarios desde el panel de pagos y debe confirmarse por una persona administradora.
+
 ## Docker / Render / Railway
 
 El `Dockerfile` compila y ejecuta la aplicación con Java 21. Construya desde la raíz de este repositorio:

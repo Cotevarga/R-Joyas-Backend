@@ -89,4 +89,55 @@ class EditorialContentTest {
   mvc.perform(delete("/api/v1/admin/blog/" + postId).header("Authorization", "Bearer " + token))
    .andExpect(status().isNoContent());
  }
+
+ @Test void campaignsArePublicToReadAndAdminOnlyToManage() throws Exception {
+  mvc.perform(get("/api/v1/hero-slides"))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$[0].title").isNotEmpty());
+  mvc.perform(get("/api/v1/promo-modal"))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.active").value(true));
+  mvc.perform(get("/api/v1/admin/hero-slides")).andExpect(status().isForbidden());
+  mvc.perform(put("/api/v1/admin/promo-modal").contentType(MediaType.APPLICATION_JSON).content("{}"))
+   .andExpect(status().isForbidden());
+
+  Map<String,Object> admin = auth.login("mariajosevarga@gmail.com", "test-maria-password");
+  String token = (String) admin.get("accessToken");
+  var created = mvc.perform(post("/api/v1/admin/hero-slides")
+    .header("Authorization", "Bearer " + token)
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("""
+     {"title":"Colección de otoño","subtitle":"Piezas de plata 925","imageUrl":"https://images.example/hero.jpg",
+      "buttonText":"Ver joyas","targetUrl":"/catalogo","sortOrder":1,"active":true}
+     """))
+   .andExpect(status().isCreated())
+   .andExpect(jsonPath("$.title").value("Colección de otoño"))
+   .andReturn();
+  long id = new com.fasterxml.jackson.databind.ObjectMapper().readTree(created.getResponse().getContentAsString()).get("id").asLong();
+
+  mvc.perform(put("/api/v1/admin/promo-modal")
+    .header("Authorization", "Bearer " + token)
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("""
+     {"active":false,"title":"Invierno","description":"Nueva temporada","imageUrl":null,
+      "buttonText":"Explorar","targetUrl":"/catalogo"}
+     """))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.active").value(false));
+  mvc.perform(get("/api/v1/promo-modal"))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.active").value(false));
+  mvc.perform(delete("/api/v1/admin/hero-slides/" + id).header("Authorization", "Bearer " + token))
+   .andExpect(status().isNoContent());
+ }
+
+ @Test void paymentMethodsEndpointIsPublicAndDoesNotAdvertiseUnconfiguredProviders() throws Exception {
+  mvc.perform(get("/api/v1/payments/methods"))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.methods.length()").value(5))
+   .andExpect(jsonPath("$.methods[?(@.id == 'FLOW')].enabled").value(true))
+   .andExpect(jsonPath("$.methods[?(@.id == 'WEBPAY')].enabled").value(false))
+   .andExpect(jsonPath("$.methods[?(@.id == 'MERCADOPAGO')].enabled").value(false))
+   .andExpect(jsonPath("$.methods[?(@.id == 'WHATSAPP')].enabled").value(false));
+ }
 }

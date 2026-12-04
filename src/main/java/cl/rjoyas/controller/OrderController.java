@@ -20,4 +20,10 @@ public class OrderController {
 
  @PatchMapping("/admin/orders/{saleCode}/cancel")
  public OrderService.AdminOrderView cancel(@PathVariable String saleCode){return orders.cancelPendingOrder(saleCode);}
+
+ @PatchMapping("/admin/orders/{saleCode}/confirm-transfer")
+ public OrderService.AdminOrderView confirmTransfer(@PathVariable String saleCode){return orders.confirmTransfer(saleCode);}
+
+ @PatchMapping("/admin/orders/{saleCode}/confirm-manual-payment")
+ public OrderService.AdminOrderView confirmManualPayment(@PathVariable String saleCode){return orders.confirmManualPayment(saleCode);}
 }

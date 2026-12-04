@@ -40,14 +40,22 @@ public class OrderService {
                            BigDecimal netAmount,BigDecimal taxAmount,BigDecimal shippingCost,BigDecimal totalAmount,
                            boolean vatEnabled,BigDecimal vatRatePercent){}
  public record AdminOrderView(String saleCode,String buyerName,String buyerEmail,String status,
-                              java.time.LocalDateTime createdAt,BigDecimal totalAmount){}
+                              java.time.LocalDateTime createdAt,BigDecimal totalAmount,String paymentMethod){}
 
  @Transactional
  public FlowOrderResult createFlowOrder(CreateFlowOrderRequest request){
+  return createPendingOrder(request,"FLOW");
+ }
+
+ @Transactional
+ public FlowOrderResult createPendingOrder(CreateFlowOrderRequest request,String paymentMethod){
   if(request.items()==null||request.items().isEmpty())throw new IllegalArgumentException("La orden debe incluir productos");
+  if(paymentMethod==null||!List.of("FLOW","WEBPAY","MERCADOPAGO","BANK_TRANSFER","WHATSAPP").contains(paymentMethod))
+   throw new IllegalArgumentException("Método de pago no válido");
   PurchaseOrder order=new PurchaseOrder();
   order.setSaleCode("RJ-"+UUID.randomUUID().toString().replace("-","").toUpperCase());
   order.setFlowToken(UUID.randomUUID().toString());
+  order.setPaymentMethod(paymentMethod);
   order.setBuyerName(request.buyerName());order.setBuyerEmail(request.buyerEmail());
   order.setBuyerPhone(request.buyerPhone());order.setShippingAddress(request.shippingAddress());order.setBuyerRut(request.buyerRut());
   order.setRegion(request.region());order.setCommune(request.commune());
@@ -139,7 +147,7 @@ public class OrderService {
  public List<AdminOrderView> listOrders(String status){
   return orders.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,"createdAt"))
    .stream().filter(order->status==null||status.isBlank()||order.getStatus().equalsIgnoreCase(status))
-   .map(order->new AdminOrderView(order.getSaleCode(),order.getBuyerName(),order.getBuyerEmail(),order.getStatus(),order.getCreatedAt(),order.getTotalAmount())).toList();
+   .map(order->new AdminOrderView(order.getSaleCode(),order.getBuyerName(),order.getBuyerEmail(),order.getStatus(),order.getCreatedAt(),order.getTotalAmount(),order.getPaymentMethod())).toList();
  }
 
  @Transactional
@@ -147,7 +155,28 @@ public class OrderService {
   PurchaseOrder order=orders.findBySaleCode(saleCode).orElseThrow(()->new NoSuchElementException("Orden no encontrada"));
   if(!"pendiente_pago".equals(order.getStatus()))throw new IllegalStateException("Solo se pueden cancelar órdenes pendientes de pago");
   order.setStatus("CANCELADA");orders.save(order);
-  return new AdminOrderView(order.getSaleCode(),order.getBuyerName(),order.getBuyerEmail(),order.getStatus(),order.getCreatedAt(),order.getTotalAmount());
+  return new AdminOrderView(order.getSaleCode(),order.getBuyerName(),order.getBuyerEmail(),order.getStatus(),order.getCreatedAt(),order.getTotalAmount(),order.getPaymentMethod());
+ }
+
+ @Transactional
+ public AdminOrderView confirmTransfer(String saleCode){
+  PurchaseOrder order=orders.findBySaleCodeForUpdate(saleCode).orElseThrow(()->new NoSuchElementException("Orden no encontrada"));
+  if(!"BANK_TRANSFER".equals(order.getPaymentMethod()))throw new IllegalStateException("La venta no corresponde a una transferencia");
+  return confirmManualPayment(saleCode);
+ }
+
+ @Transactional
+ public AdminOrderView confirmManualPayment(String saleCode){
+  PurchaseOrder order=orders.findBySaleCodeForUpdate(saleCode).orElseThrow(()->new NoSuchElementException("Orden no encontrada"));
+  if(!List.of("BANK_TRANSFER","WHATSAPP").contains(order.getPaymentMethod()))
+   throw new IllegalStateException("La venta no corresponde a un pago manual");
+  FlowOrderResult confirmed=confirmPayment(saleCode,"MANUAL-"+order.getPaymentMethod());
+  return new AdminOrderView(confirmed.saleCode(),order.getBuyerName(),order.getBuyerEmail(),confirmed.status(),order.getCreatedAt(),confirmed.totalAmount(),order.getPaymentMethod());
+ }
+
+ @Transactional(readOnly=true)
+ public PurchaseOrder getOrder(String saleCode){
+  return orders.findBySaleCode(saleCode).orElseThrow(()->new NoSuchElementException("Orden no encontrada"));
  }
 
  private FlowOrderResult result(PurchaseOrder order){return new FlowOrderResult(order.getSaleCode(),order.getFlowToken(),order.getTotalAmount(),order.getStatus());}

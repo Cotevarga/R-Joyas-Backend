@@ -47,9 +47,10 @@ public class SecurityConfig {
    .cors(c -> {})
    .authorizeHttpRequests(a -> a
     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-    .requestMatchers("/api/v1/auth/**", "/api/v1/payments/flow/**", "/api/v1/logistics/**",
+    .requestMatchers("/api/v1/auth/**", "/api/v1/payments/**", "/api/v1/logistics/**",
      "/api/v1/contact-messages", "/swagger-ui/**", "/api-docs/**", "/h2-console/**").permitAll()
     .requestMatchers(HttpMethod.GET, "/api/v1/products/**", "/api/v1/blog/**", "/api/v1/content/**",
+     "/api/v1/hero-slides/**", "/api/v1/promo-modal",
      "/uploads/**", "/api/v1/orders/*/invoice").permitAll()
     .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
     .anyRequest().authenticated())
