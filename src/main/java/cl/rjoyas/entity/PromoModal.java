@@ -2,6 +2,8 @@ package cl.rjoyas.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -9,18 +11,21 @@ import jakarta.persistence.Table;
 @Table(name = "promo_modal")
 public class PromoModal {
  @Id
- private Long id = 1L;
+ @GeneratedValue(strategy = GenerationType.IDENTITY)
+ private Long id;
  @Column(nullable = false)
  private boolean active;
- @Column(nullable = false)
+ @Column
  private String title;
+ @Column(columnDefinition = "TEXT")
+ private String subtitle;
  @Column(columnDefinition = "TEXT")
  private String description;
  @Column(name = "image_url", columnDefinition = "TEXT")
  private String imageUrl;
- @Column(name = "button_text", nullable = false)
+ @Column(name = "button_text")
  private String buttonText;
- @Column(name = "target_url", nullable = false, columnDefinition = "TEXT")
+ @Column(name = "target_url", columnDefinition = "TEXT")
  private String targetUrl;
 
  public Long getId() { return id; }
@@ -29,6 +34,8 @@ public class PromoModal {
  public void setActive(boolean value) { active = value; }
  public String getTitle() { return title; }
  public void setTitle(String value) { title = value; }
+ public String getSubtitle() { return subtitle; }
+ public void setSubtitle(String value) { subtitle = value; }
  public String getDescription() { return description; }
  public void setDescription(String value) { description = value; }
  public String getImageUrl() { return imageUrl; }

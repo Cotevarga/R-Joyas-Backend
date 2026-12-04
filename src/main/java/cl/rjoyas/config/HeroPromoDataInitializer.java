@@ -34,7 +34,6 @@ public class HeroPromoDataInitializer implements CommandLineRunner {
   }
   if (!promo.existsById(1L)) {
    PromoModal modal = new PromoModal();
-   modal.setId(1L);
    modal.setActive(true);
    modal.setTitle("Una joya para cada momento");
    modal.setDescription("Descubre piezas de Plata Nacional 925 seleccionadas para acompañarte.");

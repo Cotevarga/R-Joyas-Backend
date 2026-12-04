@@ -16,9 +16,9 @@ public class HeroSlideService {
  public HeroSlideService(HeroSlideRepository repository) { this.repository = repository; }
 
  public record SlideRequest(String title, String subtitle, String imageUrl, String buttonText,
-                            String targetUrl, int sortOrder, boolean active) {}
+                            String buttonUrl, String targetUrl, int sortOrder, boolean active) {}
  public record SlideView(Long id, String title, String subtitle, String imageUrl, String buttonText,
-                         String targetUrl, int sortOrder, boolean active) {}
+                         String buttonUrl, String targetUrl, int sortOrder, boolean active) {}
 
  @Transactional(readOnly = true)
  public List<SlideView> publicSlides() {
@@ -54,24 +54,26 @@ public class HeroSlideService {
  }
 
  private SlideView save(Long id, SlideRequest request) {
-  if (request == null || blank(request.title()) || blank(request.imageUrl()) || blank(request.buttonText()) || blank(request.targetUrl()))
-   throw new IllegalArgumentException("Título, imagen, texto del botón y destino son obligatorios");
+  if (request == null || blank(request.imageUrl()))
+   throw new IllegalArgumentException("La imagen del slide es obligatoria");
   if (request.sortOrder() < 0) throw new IllegalArgumentException("El orden no puede ser negativo");
   HeroSlide slide = id == null ? new HeroSlide() : repository.findById(id)
    .orElseThrow(() -> new NoSuchElementException("Slide no encontrado"));
-  slide.setTitle(request.title().trim());
-  slide.setSubtitle(request.subtitle() == null ? "" : request.subtitle().trim());
+  slide.setTitle(optionalText(request.title()));
+  slide.setSubtitle(optionalText(request.subtitle()));
   slide.setImageUrl(request.imageUrl().trim());
-  slide.setButtonText(request.buttonText().trim());
-  slide.setTargetUrl(request.targetUrl().trim());
+  slide.setButtonText(optionalText(request.buttonText()));
+  slide.setTargetUrl(optionalText(request.buttonUrl()) != null
+   ? optionalText(request.buttonUrl()) : optionalText(request.targetUrl()));
   slide.setSortOrder(request.sortOrder());
   slide.setActive(request.active());
   return view(repository.save(slide));
  }
 
  private boolean blank(String value) { return value == null || value.isBlank(); }
+ private String optionalText(String value) { return blank(value) ? null : value.trim(); }
  private SlideView view(HeroSlide slide) {
   return new SlideView(slide.getId(), slide.getTitle(), slide.getSubtitle(), slide.getImageUrl(),
-   slide.getButtonText(), slide.getTargetUrl(), slide.getSortOrder(), slide.isActive());
+   slide.getButtonText(), slide.getTargetUrl(), slide.getTargetUrl(), slide.getSortOrder(), slide.isActive());
  }
 }

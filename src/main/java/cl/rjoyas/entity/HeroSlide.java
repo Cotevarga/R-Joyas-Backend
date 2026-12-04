@@ -13,15 +13,15 @@ public class HeroSlide {
  @Id
  @GeneratedValue(strategy = GenerationType.IDENTITY)
  private Long id;
- @Column(nullable = false)
+ @Column
  private String title;
  @Column(columnDefinition = "TEXT")
  private String subtitle;
  @Column(name = "image_url", nullable = false, columnDefinition = "TEXT")
  private String imageUrl;
- @Column(name = "button_text", nullable = false)
+ @Column(name = "button_text")
  private String buttonText;
- @Column(name = "target_url", nullable = false, columnDefinition = "TEXT")
+ @Column(name = "target_url", columnDefinition = "TEXT")
  private String targetUrl;
  @Column(name = "sort_order", nullable = false)
  private int sortOrder;

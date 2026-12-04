@@ -96,8 +96,10 @@ class EditorialContentTest {
    .andExpect(jsonPath("$[0].title").isNotEmpty());
   mvc.perform(get("/api/v1/promo-modal"))
    .andExpect(status().isOk())
-   .andExpect(jsonPath("$.active").value(true));
+   .andExpect(jsonPath("$[0].active").value(true));
   mvc.perform(get("/api/v1/admin/hero-slides")).andExpect(status().isForbidden());
+  mvc.perform(post("/api/v1/admin/promo-modal").contentType(MediaType.APPLICATION_JSON).content("{}"))
+   .andExpect(status().isForbidden());
   mvc.perform(put("/api/v1/admin/promo-modal").contentType(MediaType.APPLICATION_JSON).content("{}"))
    .andExpect(status().isForbidden());
 
@@ -115,19 +117,53 @@ class EditorialContentTest {
    .andReturn();
   long id = new com.fasterxml.jackson.databind.ObjectMapper().readTree(created.getResponse().getContentAsString()).get("id").asLong();
 
-  mvc.perform(put("/api/v1/admin/promo-modal")
+  var imageOnlySlide = mvc.perform(post("/api/v1/admin/hero-slides")
     .header("Authorization", "Bearer " + token)
     .contentType(MediaType.APPLICATION_JSON)
     .content("""
-     {"active":false,"title":"Invierno","description":"Nueva temporada","imageUrl":null,
-      "buttonText":"Explorar","targetUrl":"/catalogo"}
+     {"title":"","subtitle":null,"imageUrl":"https://images.example/hero-clean.jpg",
+      "buttonText":"","buttonUrl":null,"targetUrl":null,"sortOrder":2,"active":true}
+     """))
+   .andExpect(status().isCreated())
+   .andExpect(jsonPath("$.imageUrl").value("https://images.example/hero-clean.jpg"))
+   .andReturn();
+  long imageOnlySlideId = new com.fasterxml.jackson.databind.ObjectMapper()
+   .readTree(imageOnlySlide.getResponse().getContentAsString()).get("id").asLong();
+
+  var createdPromo = mvc.perform(post("/api/v1/admin/promo-modal")
+    .header("Authorization", "Bearer " + token)
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("""
+     {"active":true,"title":"","subtitle":null,"description":"","imageUrl":"https://images.example/promo.jpg",
+      "buttonText":"","buttonUrl":"/catalogo","targetUrl":null}
+     """))
+   .andExpect(status().isCreated())
+   .andExpect(jsonPath("$.active").value(true))
+   .andExpect(jsonPath("$.buttonUrl").value("/catalogo"))
+   .andReturn();
+  long promoId = new com.fasterxml.jackson.databind.ObjectMapper()
+   .readTree(createdPromo.getResponse().getContentAsString()).get("id").asLong();
+
+  mvc.perform(get("/api/v1/promo-modal"))
+   .andExpect(status().isOk())
+   .andExpect(jsonPath("$.length()").value(2));
+  mvc.perform(put("/api/v1/admin/promo-modal/" + promoId)
+    .header("Authorization", "Bearer " + token)
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("""
+     {"active":false,"title":null,"subtitle":"","description":null,
+      "imageUrl":"https://images.example/promo.jpg","buttonText":null,"buttonUrl":null}
      """))
    .andExpect(status().isOk())
    .andExpect(jsonPath("$.active").value(false));
   mvc.perform(get("/api/v1/promo-modal"))
    .andExpect(status().isOk())
-   .andExpect(jsonPath("$.active").value(false));
+   .andExpect(jsonPath("$.length()").value(1));
+  mvc.perform(delete("/api/v1/admin/promo-modal/" + promoId).header("Authorization", "Bearer " + token))
+   .andExpect(status().isNoContent());
   mvc.perform(delete("/api/v1/admin/hero-slides/" + id).header("Authorization", "Bearer " + token))
+   .andExpect(status().isNoContent());
+  mvc.perform(delete("/api/v1/admin/hero-slides/" + imageOnlySlideId).header("Authorization", "Bearer " + token))
    .andExpect(status().isNoContent());
  }
 
