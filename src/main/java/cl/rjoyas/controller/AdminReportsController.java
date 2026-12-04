@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/v1/admin/reports")
@@ -31,15 +32,25 @@ public class AdminReportsController {
 
  @GetMapping("/export.xlsx")
  @Transactional(readOnly=true)
- public ResponseEntity<byte[]> export(@RequestParam(required=false) LocalDate from,@RequestParam(required=false) LocalDate to) throws IOException{
+ public ResponseEntity<byte[]> export(@RequestParam(required=false) LocalDate from,@RequestParam(required=false) LocalDate to,
+                                     @RequestParam(defaultValue="all") String section) throws IOException{
   if(from!=null&&to!=null&&from.isAfter(to))throw new IllegalArgumentException("La fecha Desde debe ser anterior a Hasta");
   try(Workbook workbook=new XSSFWorkbook();ByteArrayOutputStream output=new ByteArrayOutputStream()){
-   salesSheet(workbook.createSheet("Ventas y boletas"),from,to);
-   customersSheet(workbook.createSheet("Clientes"),from,to);
-   catalogSheet(workbook.createSheet("Catálogo"));
-   messagesSheet(workbook.createSheet("Mensajes y reclamos"),from,to);
+   switch(section.toLowerCase(Locale.ROOT)){
+    case "all"->{
+     salesSheet(workbook.createSheet("Ventas y boletas"),from,to);
+     customersSheet(workbook.createSheet("Clientes"),from,to);
+     catalogSheet(workbook.createSheet("Catálogo"));
+     messagesSheet(workbook.createSheet("Mensajes y reclamos"),from,to);
+    }
+    case "sales"->salesSheet(workbook.createSheet("Ventas y boletas"),from,to);
+    case "users"->customersSheet(workbook.createSheet("Clientes"),from,to);
+    case "catalog"->catalogSheet(workbook.createSheet("Catálogo"));
+    case "messages"->messagesSheet(workbook.createSheet("Mensajes y reclamos"),from,to);
+    default->throw new IllegalArgumentException("Sección de reporte no válida");
+   }
    workbook.write(output);
-   return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=reporte-r-joyas.xlsx")
+   return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=reporte-r-joyas-"+section.toLowerCase(Locale.ROOT)+".xlsx")
     .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
     .body(output.toByteArray());
   }

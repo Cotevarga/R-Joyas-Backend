@@ -52,5 +52,17 @@ class PaymentSettingsServiceTest {
   assertNotEquals("transbank-secret",stored.getTransbankApiKeyEncrypted());
   assertNotEquals("mercado-token",stored.getMercadoPagoAccessTokenEncrypted());
   assertTrue(view.bankAccountDetails().contains("Cuenta Vista"));
+  var reloaded=settings.getSettings();
+  assertEquals("Banco Estado",reloaded.bankName());
+  assertEquals("Cuenta Vista",reloaded.bankAccountType());
+  assertEquals("12345678",reloaded.bankAccountNumber());
+  assertEquals("12.345.678-5",reloaded.bankAccountRut());
+  assertEquals("Titular",reloaded.bankAccountHolder());
+  assertEquals("pagos@rjoyas.cl",reloaded.receiptEmail());
+  assertEquals("Enviar comprobante al correo",reloaded.bankTransferInstructions());
+  assertTrue(reloaded.bankTransferEnabled());
+  assertTrue(reloaded.whatsappEnabled());
+  assertEquals("56912345678",reloaded.whatsappNumber());
+  assertTrue(reloaded.mercadoPagoEnabled());
  }
 }

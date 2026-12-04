@@ -15,14 +15,23 @@ class AdminReportsControllerTest {
  @Autowired AdminReportsController reports;
 
  @Test void exportsAllAdminReportSheetsAsAnExcelWorkbook() throws Exception{
-  var response=reports.export(null,null);
+  var response=reports.export(null,null,"all");
   assertEquals(200,response.getStatusCode().value());
-  assertTrue(response.getHeaders().getFirst("Content-Disposition").contains("reporte-r-joyas.xlsx"));
+  assertTrue(response.getHeaders().getFirst("Content-Disposition").contains("reporte-r-joyas-all.xlsx"));
   try(var workbook=WorkbookFactory.create(new ByteArrayInputStream(response.getBody()))){
    assertEquals("Ventas y boletas",workbook.getSheetAt(0).getSheetName());
    assertEquals("Clientes",workbook.getSheetAt(1).getSheetName());
    assertEquals("Catálogo",workbook.getSheetAt(2).getSheetName());
    assertEquals("Mensajes y reclamos",workbook.getSheetAt(3).getSheetName());
+  }
+ }
+
+ @Test void exportsOnlyTheRequestedReportSheet() throws Exception{
+  var response=reports.export(null,null,"messages");
+  assertEquals(200,response.getStatusCode().value());
+  try(var workbook=WorkbookFactory.create(new ByteArrayInputStream(response.getBody()))){
+   assertEquals(1,workbook.getNumberOfSheets());
+   assertEquals("Mensajes y reclamos",workbook.getSheetAt(0).getSheetName());
   }
  }
 }
