@@ -13,6 +13,7 @@ public class OrderLine {
  @Column(name="product_sku",nullable=false) private String productSku;
  @Column(nullable=false) private Integer quantity;
  @Column(name="unit_price",nullable=false) private BigDecimal unitPrice;
+ @Column(name="unit_cost") private BigDecimal unitCost;
  @Column(name="discount_percent",nullable=false) private Integer discountPercent=0;
  @Column(name="selected_size") private String selectedSize;
  @Column(name="engraving_text") private String engravingText;
@@ -23,6 +24,7 @@ public class OrderLine {
  public String getProductSku(){return productSku;} public void setProductSku(String v){productSku=v;}
  public Integer getQuantity(){return quantity;} public void setQuantity(Integer v){quantity=v;}
  public BigDecimal getUnitPrice(){return unitPrice;} public void setUnitPrice(BigDecimal v){unitPrice=v;}
+ public BigDecimal getUnitCost(){return unitCost;} public void setUnitCost(BigDecimal v){unitCost=v;}
  public Integer getDiscountPercent(){return discountPercent;} public void setDiscountPercent(Integer v){discountPercent=v;}
  public String getSelectedSize(){return selectedSize;} public void setSelectedSize(String v){selectedSize=v;}
  public String getEngravingText(){return engravingText;} public void setEngravingText(String v){engravingText=v;}

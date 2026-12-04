@@ -14,7 +14,7 @@ public class CreditNote {
  @ManyToOne(optional=false,fetch=FetchType.LAZY) @JoinColumn(name="order_id",nullable=false) private PurchaseOrder order;
  @Column(nullable=false,length=1000) private String reason;
  @Column(name="amount",nullable=false) private BigDecimal amount;
- @Column(name="created_at",nullable=false) private LocalDateTime createdAt=LocalDateTime.now();
+ @Column(name="created_at",nullable=false) @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") private LocalDateTime createdAt=LocalDateTime.now();
  @OneToMany(mappedBy="creditNote",cascade=CascadeType.ALL,orphanRemoval=true)
  private List<CreditNoteLine> items=new ArrayList<>();
 

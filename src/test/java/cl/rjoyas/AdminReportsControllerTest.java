@@ -23,6 +23,7 @@ class AdminReportsControllerTest {
    assertEquals("Clientes",workbook.getSheetAt(1).getSheetName());
    assertEquals("Catálogo",workbook.getSheetAt(2).getSheetName());
    assertEquals("Mensajes y reclamos",workbook.getSheetAt(3).getSheetName());
+   assertEquals("Ganancias",workbook.getSheetAt(4).getSheetName());
   }
  }
 

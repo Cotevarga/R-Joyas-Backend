@@ -19,7 +19,7 @@ public class Product {
  @Column(name="allow_engraving") private Boolean allowEngraving=false;
  @Column(name="sizes_available",columnDefinition="TEXT") private String sizesAvailable="[]";
  @Column(columnDefinition="TEXT") private String gallery="[]";
- @Column(name="created_at") private LocalDateTime createdAt=LocalDateTime.now();
+ @Column(name="created_at") @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") private LocalDateTime createdAt=LocalDateTime.now();
  public Long getId(){return id;} public String getSku(){return sku;} public void setSku(String v){sku=v;}
  public String getSlug(){return slug;} public void setSlug(String v){slug=v;} public String getTitle(){return title;} public void setTitle(String v){title=v;}
  public String getCategory(){return category;} public void setCategory(String v){category=v;} public String getMaterial(){return material;} public void setMaterial(String v){material=v;}

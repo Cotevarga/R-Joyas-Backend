@@ -13,7 +13,7 @@ public class ContactMessage {
  @Column(nullable=false,length=32) private String type;
  @Column(nullable=false,length=4000) private String message;
  @Column(nullable=false,length=24) private String status="NUEVO";
- @Column(name="created_at",nullable=false) private LocalDateTime createdAt=LocalDateTime.now();
+ @Column(name="created_at",nullable=false) @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") private LocalDateTime createdAt=LocalDateTime.now();
  public Long getId(){return id;} public String getName(){return name;} public void setName(String v){name=v;}
  public String getEmail(){return email;} public void setEmail(String v){email=v;}
  public String getPhone(){return phone;} public void setPhone(String v){phone=v;}

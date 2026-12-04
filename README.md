@@ -25,9 +25,15 @@ Las variables están documentadas en `.env.example`. Configure credenciales real
 
 En Render configure `FRONTEND_URL` como lista separada por comas, por ejemplo `https://r-joyas-frontend.vercel.app,https://*.vercel.app`. También configure `APP_FRONTEND_BASE_URL=https://r-joyas-frontend.vercel.app`; esta variable debe ser una sola URL y se usa para el retorno de Flow. La política CORS acepta además `http://localhost:5173` y `http://127.0.0.1:5173`.
 
-Las imágenes subidas se guardan en Cloudinary cuando están configuradas juntas `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`; el backend persiste la `secure_url`. Sin esas tres variables, el almacenamiento usa `APP_FOTOS_DIR` local, que no es persistente en el disco efímero de Render.
+Las imágenes subidas se guardan en Cloudinary cuando están configuradas juntas `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`; el backend persiste la `secure_url`. El almacenamiento local vía `APP_FOTOS_DIR` se permite en desarrollo. En Render se rechaza automáticamente si faltan las credenciales de Cloudinary; en otras plataformas de producción active el perfil Spring `prod` o defina `APP_REQUIRE_CLOUDINARY=true`.
 
 Las formas de pago se publican según disponibilidad: Flow usa su configuración existente; Webpay requiere `TRANSBANK_COMMERCE_CODE` y `TRANSBANK_API_KEY`; Mercado Pago requiere `MERCADOPAGO_ACCESS_TOKEN` y `MERCADOPAGO_WEBHOOK_SECRET`. `*_ENVIRONMENT` selecciona sandbox/pruebas (`SANDBOX` para Flow, `TEST` para Transbank y Mercado Pago) o producción según el proveedor. La transferencia manual se habilita al guardar los datos bancarios desde el panel de pagos y debe confirmarse por una persona administradora.
+
+## Reservas, POS e inventario
+
+Cada pedido pendiente reserva sus unidades durante 15 minutos. Las reservas vencidas se liberan automáticamente; un pago que llegue tarde se acepta solo si aún hay stock disponible. Si no lo hay, queda como `PAGO_REVISAR` sin descontar unidades, y un administrador puede aprobarlo al reponer stock o registrar la referencia de un reembolso ya realizado. Las ventas desde el POS aceptan efectivo o transferencia y descuentan stock en la misma transacción.
+
+Los cambios por ventas, POS, devoluciones, altas/ediciones y ajustes manuales generan movimientos de inventario. El endpoint de lectura `GET /api/v1/admin/inventory/movements` y el ajuste `PATCH /api/v1/admin/products/{id}/stock` requieren rol administrador. Los costos históricos faltantes permanecen identificados como desconocidos; nunca se reconstruyen con el costo actual.
 
 ## Docker / Render / Railway
 

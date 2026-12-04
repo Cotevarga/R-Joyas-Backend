@@ -1,6 +1,7 @@
 package cl.rjoyas.config;
 import cl.rjoyas.entity.Product;
 import cl.rjoyas.repository.ProductRepository;
+import cl.rjoyas.service.StockMovementService;
 import org.apache.poi.ss.usermodel.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
@@ -14,7 +15,7 @@ import java.text.Normalizer;
 @Configuration
 public class DataInitializer {
  @Value("${app.docs.dir}") private String docsDir;
- @Bean CommandLineRunner importCatalog(ProductRepository repository){
+ @Bean CommandLineRunner importCatalog(ProductRepository repository,StockMovementService stockMovements){
   return args -> {
    if(repository.count()>0)return;
    Path xls=Path.of(docsDir,"Catálogo_2026.xlsx");
@@ -34,7 +35,9 @@ public class DataInitializer {
      p.setImageUrl("/uploads/fotos/"+image); p.setMaterial("Plata Nacional 925"); p.setStatus(stock>0?"Activo":"Agotado");
      p.setDiscountPercent(0); p.setAllowEngraving(category.equals("Aros")||category.equals("Collar"));
      p.setSlug(slug(sku+"-"+title)); p.setSizesAvailable(category.equals("Aros")?"[]":"[\"12\",\"14\",\"16\",\"18\",\"20\"]");
-     repository.save(p);
+     Product saved=repository.save(p);
+     if(stock>0)stockMovements.record(saved,stock,0,stock,"IMPORTACION",null,"SYSTEM",
+      "Stock inicial importado desde Catálogo_2026.xlsx");
     }
    }
   };

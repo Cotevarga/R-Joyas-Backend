@@ -19,7 +19,7 @@ public class AboutContent {
  @Column(name = "passion_paragraph_one", nullable = false, columnDefinition = "TEXT") private String passionParagraphOne;
  @Column(name = "passion_paragraph_two", nullable = false, columnDefinition = "TEXT") private String passionParagraphTwo;
  @Column(nullable = false) private String quote;
- @Column(name = "updated_at", nullable = false) private LocalDateTime updatedAt = LocalDateTime.now();
+ @Column(name = "updated_at", nullable = false) @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") private LocalDateTime updatedAt = LocalDateTime.now();
 
  @PreUpdate void beforeUpdate() { updatedAt = LocalDateTime.now(); }
 

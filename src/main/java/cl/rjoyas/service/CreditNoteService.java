@@ -17,16 +17,26 @@ public class CreditNoteService {
  private final ProductRepository products;
  private final CreditNoteRepository creditNotes;
  private final CreditNoteLineRepository creditNoteLines;
- public CreditNoteService(OrderRepository orders,ProductRepository products,CreditNoteRepository creditNotes,CreditNoteLineRepository creditNoteLines){
+ private final StockMovementService stockMovements;
+ public CreditNoteService(OrderRepository orders,ProductRepository products,CreditNoteRepository creditNotes,
+                          CreditNoteLineRepository creditNoteLines,StockMovementService stockMovements){
   this.orders=orders;this.products=products;this.creditNotes=creditNotes;this.creditNoteLines=creditNoteLines;
+  this.stockMovements=stockMovements;
  }
  public record ReturnLineRequest(Long orderItemId,Integer quantity){}
  public record IssueRequest(String reason,List<ReturnLineRequest> items){}
  public record CreditNoteLineView(String sku,String title,Integer quantity,BigDecimal unitRefund,BigDecimal subtotal){}
- public record CreditNoteView(String code,String saleCode,LocalDateTime createdAt,String reason,BigDecimal amount,List<CreditNoteLineView> items){}
+ public record CreditNoteView(String code,String saleCode,
+                               @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") LocalDateTime createdAt,
+                               String reason,BigDecimal amount,List<CreditNoteLineView> items){}
 
  @Transactional
  public CreditNoteView issue(String saleCode,IssueRequest request){
+  return issue(saleCode,request,"ADMIN");
+ }
+
+ @Transactional
+ public CreditNoteView issue(String saleCode,IssueRequest request,String actor){
   if(request.reason()==null||request.reason().isBlank())throw new IllegalArgumentException("Indique el motivo de la devolución");
   if(request.items()==null||request.items().isEmpty())throw new IllegalArgumentException("Seleccione al menos un producto");
   PurchaseOrder order=orders.findBySaleCodeForUpdate(saleCode).orElseThrow(()->new NoSuchElementException("Venta no encontrada"));
@@ -39,13 +49,17 @@ public class CreditNoteService {
   }
   Map<Long,OrderLine> purchasedLines=new HashMap<>();
   for(OrderLine line:order.getItems())purchasedLines.put(line.getId(),line);
+  for(Long orderItemId:requested.keySet())
+   if(!purchasedLines.containsKey(orderItemId))throw new IllegalArgumentException("El producto no pertenece a esta venta");
+  List<Map.Entry<Long,Integer>> orderedReturns=new ArrayList<>(requested.entrySet());
+  orderedReturns.sort(Comparator.comparing(entry->purchasedLines.get(entry.getKey()).getProduct().getId()));
 
   CreditNote note=new CreditNote();note.setCode("NC-"+java.time.Year.now()+"-"+UUID.randomUUID().toString().substring(0,8).toUpperCase());
   note.setOrder(order);note.setReason(request.reason().trim());
   BigDecimal total=BigDecimal.ZERO;
   Map<Long,Long> projectedReturnedQuantities=new HashMap<>();
   for(OrderLine line:order.getItems())projectedReturnedQuantities.put(line.getId(),Optional.ofNullable(creditNoteLines.returnedQuantity(line.getId())).orElse(0L));
-  for(var entry:requested.entrySet()){
+  for(var entry:orderedReturns){
    OrderLine original=purchasedLines.get(entry.getKey());
    if(original==null)throw new IllegalArgumentException("El producto no pertenece a esta venta");
    long returnedBefore=projectedReturnedQuantities.get(original.getId());
@@ -58,7 +72,13 @@ public class CreditNoteService {
    note.addItem(line);total=total.add(subtotal);
 
    Product product=products.findByIdForUpdate(original.getProduct().getId()).orElseThrow(()->new NoSuchElementException("Producto no encontrado"));
-   product.setStock(product.getStock()+entry.getValue());product.setStatus("Activo");products.save(product);
+   int before=product.getStock()==null?0:product.getStock();
+   int after;
+   try{after=Math.addExact(before,entry.getValue());}
+   catch(ArithmeticException ex){throw new IllegalStateException("El stock supera el rango permitido al registrar la devolución",ex);}
+   product.setStock(after);product.setStatus("Activo");products.save(product);
+   stockMovements.record(product,entry.getValue(),before,product.getStock(),"DEVOLUCION",note.getCode(),actor,
+    "Reposición por nota de crédito "+note.getCode());
   }
   note.setAmount(total);
   note=creditNotes.save(note);

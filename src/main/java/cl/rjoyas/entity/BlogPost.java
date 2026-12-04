@@ -14,8 +14,8 @@ public class BlogPost {
  @Column(nullable = false, columnDefinition = "TEXT") private String content;
  @Column(name = "image_url") private String imageUrl;
  @Column(nullable = false) private boolean published;
- @Column(name = "created_at", nullable = false) private LocalDateTime createdAt = LocalDateTime.now();
- @Column(name = "updated_at", nullable = false) private LocalDateTime updatedAt = LocalDateTime.now();
+ @Column(name = "created_at", nullable = false) @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") private LocalDateTime createdAt = LocalDateTime.now();
+ @Column(name = "updated_at", nullable = false) @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") private LocalDateTime updatedAt = LocalDateTime.now();
 
  @PrePersist void beforeInsert() { updatedAt = LocalDateTime.now(); }
  @PreUpdate void beforeUpdate() { updatedAt = LocalDateTime.now(); }

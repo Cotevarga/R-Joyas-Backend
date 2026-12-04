@@ -1,6 +1,7 @@
 package cl.rjoyas.service;
 
 import org.springframework.beans.factory.annotation.Value;
+import jakarta.annotation.PostConstruct;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
@@ -26,10 +27,19 @@ public class ImageStorageService {
  @Value("${CLOUDINARY_API_SECRET:}") private String apiSecret;
  @Value("${CLOUDINARY_FOLDER:r-joyas}") private String folder;
  @Value("${app.fotos.dir}") private String localDirectory;
+ @Value("${app.storage.require-cloudinary:false}") private boolean cloudinaryRequired;
+ @Value("${RENDER_SERVICE_ID:}") private String renderServiceId;
+ @Value("${RENDER:}") private String renderFlag;
 
  public ImageStorageService(RestClient.Builder builder){this.restClient=builder.build();}
 
  public record StoredImage(String imageUrl,String storage){}
+
+ @PostConstruct
+ void validateStorageConfiguration(){
+  if(requiresCloudinary()&&!configured())
+   throw new IllegalStateException("Cloudinary es obligatorio en producción. Configure CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY y CLOUDINARY_API_SECRET.");
+ }
 
  public StoredImage store(MultipartFile image){
   if(image==null||image.isEmpty())throw new IllegalArgumentException("Seleccione una imagen");
@@ -39,6 +49,7 @@ public class ImageStorageService {
    throw new IllegalArgumentException("Formato de imagen no permitido");
   if(configured())return uploadCloudinary(image);
   if(partiallyConfigured())throw new IllegalStateException("Configure CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY y CLOUDINARY_API_SECRET juntos");
+  if(requiresCloudinary())throw new IllegalStateException("El almacenamiento local de imágenes está deshabilitado en producción; configure Cloudinary");
   return saveLocal(image);
  }
 
@@ -74,6 +85,9 @@ public class ImageStorageService {
 
  private boolean configured(){return !blank(cloudName)&&!blank(apiKey)&&!blank(apiSecret);}
  private boolean partiallyConfigured(){return !blank(cloudName)||!blank(apiKey)||!blank(apiSecret);}
+ private boolean requiresCloudinary(){
+  return cloudinaryRequired||!blank(renderServiceId)||"true".equalsIgnoreCase(renderFlag);
+ }
  private boolean blank(String value){return value==null||value.isBlank();}
  private String safeFilename(String original){
   String suffix=original==null?"image":Path.of(original).getFileName().toString().replaceAll("[^A-Za-z0-9._-]","_");

@@ -29,8 +29,12 @@ public class PurchaseOrder {
  @Column(name="flow_token",nullable=false) private String flowToken;
  @Column(name="flow_order") private String flowOrder;
  @Column(nullable=false) private String status="pendiente_pago";
- @Column(name="paid_at") private LocalDateTime paidAt;
- @Column(name="created_at",nullable=false) private LocalDateTime createdAt=LocalDateTime.now();
+ @Column(name="paid_at") @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") private LocalDateTime paidAt;
+ @Column(name="created_at",nullable=false) @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") private LocalDateTime createdAt=LocalDateTime.now();
+ @Column(name="reservation_expires_at") @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") private LocalDateTime reservationExpiresAt;
+ @Column(name="payment_reviewed_at") @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") private LocalDateTime paymentReviewedAt;
+ @Column(name="payment_reviewed_by") private String paymentReviewedBy;
+ @Column(name="payment_review_note",length=1000) private String paymentReviewNote;
  @OneToMany(mappedBy="order",cascade=CascadeType.ALL,orphanRemoval=true)
  private List<OrderLine> items=new ArrayList<>();
 
@@ -55,6 +59,10 @@ public class PurchaseOrder {
  public String getStatus(){return status;} public void setStatus(String v){status=v;}
  public LocalDateTime getPaidAt(){return paidAt;} public void setPaidAt(LocalDateTime v){paidAt=v;}
  public LocalDateTime getCreatedAt(){return createdAt;} public void setCreatedAt(LocalDateTime v){createdAt=v;}
+ public LocalDateTime getReservationExpiresAt(){return reservationExpiresAt;} public void setReservationExpiresAt(LocalDateTime v){reservationExpiresAt=v;}
+ public LocalDateTime getPaymentReviewedAt(){return paymentReviewedAt;} public void setPaymentReviewedAt(LocalDateTime v){paymentReviewedAt=v;}
+ public String getPaymentReviewedBy(){return paymentReviewedBy;} public void setPaymentReviewedBy(String v){paymentReviewedBy=v;}
+ public String getPaymentReviewNote(){return paymentReviewNote;} public void setPaymentReviewNote(String v){paymentReviewNote=v;}
  public List<OrderLine> getItems(){return items;}
  public void addItem(OrderLine item){items.add(item);item.setOrder(this);}
 }

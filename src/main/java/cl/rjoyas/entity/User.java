@@ -11,7 +11,7 @@ public class User {
  @Column(nullable=false) private String role="customer";
  @Column(nullable=false,columnDefinition="boolean default true") private boolean enabled=true;
  @Column(name="auth_provider") private String authProvider="local";
- @Column(name="created_at") private LocalDateTime createdAt=LocalDateTime.now();
+ @Column(name="created_at") @com.fasterxml.jackson.annotation.JsonFormat(pattern="yyyy-MM-dd'T'HH:mm:ss",timezone="America/Santiago") private LocalDateTime createdAt=LocalDateTime.now();
  public Long getId(){return id;} public String getName(){return name;} public void setName(String v){name=v;} public String getEmail(){return email;} public void setEmail(String v){email=v;}
  public String getPasswordHash(){return passwordHash;} public void setPasswordHash(String v){passwordHash=v;} public String getRut(){return rut;} public void setRut(String v){rut=v;}
  public String getPhone(){return phone;} public void setPhone(String v){phone=v;} public String getAddress(){return address;} public void setAddress(String v){address=v;}
