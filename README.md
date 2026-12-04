@@ -21,6 +21,12 @@ La API escucha en `http://localhost:8080`. En el arranque, el catálogo se impor
 
 Las variables están documentadas en `.env.example`. Configure credenciales reales solo en el entorno de despliegue; no agregue `.env` al repositorio. `SPRING_DATASOURCE_*` permite seleccionar la base de datos. Para producción, use una base persistente (por ejemplo, MariaDB) y un `JWT_SECRET` y `PAYMENT_SETTINGS_ENCRYPTION_KEY` únicos.
 
+### Render y Vercel
+
+En Render configure `FRONTEND_URL` como lista separada por comas, por ejemplo `https://r-joyas-frontend.vercel.app,https://*.vercel.app`. También configure `APP_FRONTEND_BASE_URL=https://r-joyas-frontend.vercel.app`; esta variable debe ser una sola URL y se usa para el retorno de Flow. La política CORS acepta además `http://localhost:5173` y `http://127.0.0.1:5173`.
+
+Las imágenes subidas se guardan en Cloudinary cuando están configuradas juntas `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`; el backend persiste la `secure_url`. Sin esas tres variables, el almacenamiento usa `APP_FOTOS_DIR` local, que no es persistente en el disco efímero de Render.
+
 ## Docker / Render / Railway
 
 El `Dockerfile` compila y ejecuta la aplicación con Java 21. Construya desde la raíz de este repositorio:

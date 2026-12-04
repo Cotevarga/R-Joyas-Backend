@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/payments/flow")
-@CrossOrigin(origins={"http://localhost:5173","http://127.0.0.1:5173"},allowCredentials="true")
 public class FlowPaymentController {
  private final FlowPaymentService flow;
  @Value("${app.frontend.base-url:http://localhost:5173}") private String frontendBaseUrl;

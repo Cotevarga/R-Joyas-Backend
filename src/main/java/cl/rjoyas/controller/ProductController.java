@@ -6,7 +6,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
 @RestController @RequestMapping("/api/v1")
-@CrossOrigin(origins={"http://localhost:5173","http://127.0.0.1:5173"})
 public class ProductController {
  private final ProductService service;
  public ProductController(ProductService service){this.service=service;}
