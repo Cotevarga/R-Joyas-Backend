@@ -106,6 +106,8 @@ public class AdminReportsController {
   header(sheet,"Código de venta","Cliente","Correo","Teléfono","Medio de pago","Estado",
    "Fecha de creación","Fecha de pago","Neto CLP","IVA CLP","Despacho CLP","Total CLP");
   int rowIndex=1;
+  int paidCount=0,cancelledCount=0;
+  BigDecimal paidTotal=BigDecimal.ZERO,cancelledTotal=BigDecimal.ZERO;
   for(PurchaseOrder order:orders.findAll()){
    if(!inRange(order.getCreatedAt(),from,to)
     ||(status!=null&&!status.isBlank()&&!status.equalsIgnoreCase(order.getStatus())))continue;
@@ -114,14 +116,27 @@ public class AdminReportsController {
    text(row,5,order.getStatus());text(row,6,formatDate(order.getCreatedAt()));
    text(row,7,order.getPaidAt()==null?"":formatDate(order.getPaidAt()));number(row,8,order.getNetAmount());
    number(row,9,order.getTaxAmount());number(row,10,order.getShippingCost());number(row,11,order.getTotalAmount());
+   if("pagada".equalsIgnoreCase(order.getStatus())||"DEVUELTA_NC".equalsIgnoreCase(order.getStatus())){
+    paidCount++;paidTotal=paidTotal.add(order.getTotalAmount());
+   }else if("CANCELADA".equalsIgnoreCase(order.getStatus())){
+    cancelledCount++;cancelledTotal=cancelledTotal.add(order.getTotalAmount());
+   }
   }
-  autosize(sheet,12);
+  int lastDataRow=rowIndex-1;
+  rowIndex++;
+  summary(sheet,rowIndex++,"Total de ventas",lastDataRow);
+  summary(sheet,rowIndex++,"Ventas pagadas (incluye devueltas con nota de crédito)",paidCount);
+  summary(sheet,rowIndex++,"Monto bruto de ventas pagadas CLP",paidTotal);
+  summary(sheet,rowIndex++,"Ventas canceladas",cancelledCount);
+  summary(sheet,rowIndex,"Monto de ventas canceladas CLP",cancelledTotal);
+  autosize(sheet,12,lastDataRow);
  }
 
  private void creditNotesSheet(Sheet sheet,LocalDate from,LocalDate to){
   header(sheet,"Folio NC","Venta asociada","Cliente","RUT","Correo","Teléfono","Motivo",
    "Fecha de emisión","Productos y cantidades","Monto reembolsado CLP");
   int rowIndex=1;
+  BigDecimal refunded=BigDecimal.ZERO;
   for(CreditNote note:creditNotes.findAll()){
    if(!inRange(note.getCreatedAt(),from,to))continue;
    PurchaseOrder order=note.getOrder();
@@ -132,8 +147,13 @@ public class AdminReportsController {
    text(row,2,order.getBuyerName());text(row,3,order.getBuyerRut());text(row,4,order.getBuyerEmail());
    text(row,5,order.getBuyerPhone());text(row,6,note.getReason());text(row,7,formatDate(note.getCreatedAt()));
    text(row,8,items);number(row,9,note.getAmount());
+   refunded=refunded.add(note.getAmount());
   }
-  autosize(sheet,10);
+  int lastDataRow=rowIndex-1;
+  rowIndex++;
+  summary(sheet,rowIndex++,"Total de notas de crédito",lastDataRow);
+  summary(sheet,rowIndex,"Total reembolsado CLP",refunded);
+  autosize(sheet,10,lastDataRow);
  }
 
  private void customersSheet(Sheet sheet,LocalDate from,LocalDate to){
@@ -145,19 +165,34 @@ public class AdminReportsController {
    text(row,3,user.getRole());text(row,4,user.getRut());text(row,5,user.getPhone());
    text(row,6,user.getCreatedAt()==null?"":formatDate(user.getCreatedAt()));text(row,7,user.getAuthProvider());
   }
-  autosize(sheet,8);
+  int lastDataRow=rowIndex-1;
+  summary(sheet,rowIndex+1,"Total de usuarios registrados",lastDataRow);
+  autosize(sheet,8,lastDataRow);
  }
 
  private void catalogSheet(Sheet sheet){
   header(sheet,"SKU","Producto","Categoría","Stock","Costo CLP","Precio venta CLP","Valorización costo CLP","Descuento %","Estado");
   int rowIndex=1;
+  long stock=0;
+  BigDecimal inventoryCost=BigDecimal.ZERO;
+  int missingCosts=0;
   for(Product product:products.findAll()){
    Row row=sheet.createRow(rowIndex++);text(row,0,product.getSku());text(row,1,product.getTitle());text(row,2,product.getCategory());
    number(row,3,product.getStock());number(row,4,product.getCostPrice());number(row,5,product.getPrice());
    number(row,6,(product.getCostPrice()==null?BigDecimal.ZERO:product.getCostPrice()).multiply(BigDecimal.valueOf(product.getStock()==null?0:product.getStock())));
    number(row,7,product.getDiscountPercent());text(row,8,product.getStatus());
+   int quantity=product.getStock()==null?0:product.getStock();
+   stock+=quantity;
+   if(product.getCostPrice()==null)missingCosts++;
+   else inventoryCost=inventoryCost.add(product.getCostPrice().multiply(BigDecimal.valueOf(quantity)));
   }
-  autosize(sheet,9);
+  int lastDataRow=rowIndex-1;
+  rowIndex++;
+  summary(sheet,rowIndex++,"Total de productos",lastDataRow);
+  summary(sheet,rowIndex++,"Total de unidades en stock",stock);
+  summary(sheet,rowIndex++,"Valorización del inventario al costo CLP",inventoryCost);
+  summary(sheet,rowIndex,"Productos sin costo registrado",missingCosts);
+  autosize(sheet,9,lastDataRow);
  }
 
  private void messagesSheet(Sheet sheet,LocalDate from,LocalDate to){
@@ -213,7 +248,13 @@ public class AdminReportsController {
  private void text(Row row,int column,String value){if(value!=null)row.createCell(column).setCellValue(value);}
  private void number(Row row,int column,Number value){if(value!=null)row.createCell(column).setCellValue(value.doubleValue());}
  private void number(Row row,int column,BigDecimal value){if(value!=null)row.createCell(column).setCellValue(value.doubleValue());}
+ private void summary(Sheet sheet,int rowIndex,String label,Number value){
+  Row row=sheet.createRow(rowIndex);text(row,0,label);number(row,1,value);
+ }
  private void autosize(Sheet sheet,int columns){
+  autosize(sheet,columns,sheet.getLastRowNum());
+ }
+ private void autosize(Sheet sheet,int columns,int lastDataRow){
   Workbook workbook=sheet.getWorkbook();
   Font headingFont=workbook.createFont();headingFont.setBold(true);headingFont.setColor(IndexedColors.WHITE.getIndex());
   CellStyle headingStyle=workbook.createCellStyle();headingStyle.setFont(headingFont);
@@ -227,7 +268,7 @@ public class AdminReportsController {
   }
   if(sheet.getRow(0)!=null)sheet.getRow(0).setHeightInPoints(30);
   sheet.createFreezePane(0,1);
-  if(sheet.getLastRowNum()>0)sheet.setAutoFilter(new CellRangeAddress(0,sheet.getLastRowNum(),0,columns-1));
+  if(lastDataRow>0)sheet.setAutoFilter(new CellRangeAddress(0,lastDataRow,0,columns-1));
   sheet.setDisplayGridlines(false);sheet.setFitToPage(true);sheet.setAutobreaks(true);
   PrintSetup printSetup=sheet.getPrintSetup();printSetup.setLandscape(true);printSetup.setFitWidth((short)1);printSetup.setFitHeight((short)0);
   for(int i=0;i<columns;i++){

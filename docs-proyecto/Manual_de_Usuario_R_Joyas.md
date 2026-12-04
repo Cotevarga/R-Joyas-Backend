@@ -54,6 +54,8 @@ Inicia sesión con una cuenta cuyo rol sea `ADMIN`. El panel no se muestra a cli
 | Medios de pago | Habilitar o deshabilitar los medios disponibles y configurar los datos requeridos por cada proveedor. Las claves se guardan protegidas y no se vuelven a mostrar. |
 | Reportes | Seleccionar fechas o un período predefinido, exportar el libro consolidado `.xlsx` e imprimir secciones individuales o el conjunto. |
 
+Los reportes impresos y exportados incluyen los totales de cada sección: ventas pagadas y canceladas, montos brutos y cancelados, notas de crédito y reembolsos, usuarios registrados, productos y unidades en stock. El inventario refleja el stock actual, independientemente de las fechas seleccionadas; su valorización usa el costo registrado e indica cuántos productos no tienen costo. El monto bruto pagado incluye ventas devueltas con nota de crédito y no descuenta reembolsos, que se muestran por separado. Los demás totales respetan los filtros del reporte.
+
 ### Administrar banners y ventanas promocionales
 1. En el panel, abre **Banners y Ventanas Flotantes** y elige la pestaña **Carrusel de banners** o **Ventanas flotantes**.
 2. Crea una campaña o selecciona **Editar** en una existente. Sube una imagen o indica su URL; la imagen es el único contenido obligatorio.
