@@ -27,7 +27,7 @@ public class FlowPaymentService {
   this.orders=orders;this.settings=settings;this.restClient=builder.build();
  }
 
- public record PaymentStart(String saleCode,String flowToken,BigDecimal totalAmount,String redirectUrl,boolean demoMode){}
+ public record PaymentStart(String saleCode,String flowToken,BigDecimal totalAmount,String redirectUrl,boolean demoMode,String receiptToken){}
  public record FlowCreateResponse(String url,String token,String flowOrder){}
  public record FlowStatusResponse(String token,String commerceOrder,Integer flowOrder,Integer status){}
 
@@ -37,7 +37,7 @@ public class FlowPaymentService {
   if(!credentials.configured()){
    if(!"SANDBOX".equalsIgnoreCase(credentials.environment()))
     throw new IllegalStateException("Flow production credentials are not configured");
-   return new PaymentStart(order.saleCode(),order.flowToken(),order.totalAmount(),null,true);
+   return new PaymentStart(order.saleCode(),order.flowToken(),order.totalAmount(),null,true,order.receiptToken());
   }
   Map<String,String> params=new TreeMap<>();
   params.put("apiKey",credentials.apiKey());
@@ -56,7 +56,7 @@ public class FlowPaymentService {
   if(response==null||response.token()==null||response.token().isBlank()||response.url()==null||response.url().isBlank())
    throw new IllegalStateException("Flow returned an incomplete payment session");
   orders.updateFlowToken(order.saleCode(),response.token());
-  return new PaymentStart(order.saleCode(),response.token(),order.totalAmount(),response.url()+"?token="+response.token(),false);
+  return new PaymentStart(order.saleCode(),response.token(),order.totalAmount(),response.url()+"?token="+response.token(),false,order.receiptToken());
  }
 
  public OrderService.FlowOrderResult confirmToken(String flowToken){

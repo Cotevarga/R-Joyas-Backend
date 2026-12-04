@@ -31,7 +31,8 @@ public class FlowPaymentController {
  @GetMapping("/return")
  public ResponseEntity<Void> paymentReturn(@RequestParam("token") String token){
   var result=flow.confirmToken(token);
+  String receipt=result.receiptToken()==null?result.saleCode():result.receiptToken();
   return ResponseEntity.status(302).header(HttpHeaders.LOCATION,
-   frontendBaseUrl+"/comprobante/"+result.saleCode()).build();
+   frontendBaseUrl+"/comprobante/"+receipt).build();
  }
 }

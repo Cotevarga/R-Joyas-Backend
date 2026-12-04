@@ -58,9 +58,11 @@ public class PaymentProviderController {
  public ResponseEntity<Void> mercadoPagoReturn(
   @RequestParam(name = "payment_id", required = false) String paymentId,
   @RequestParam(name = "external_reference", required = false) String saleCode,
-  @RequestParam(name = "status", required = false) String status) {
+  @RequestParam(name = "status", required = false) String status,
+  @RequestParam(name = "receipt", required = false) String receiptToken) {
   if (!"approved".equalsIgnoreCase(status) || paymentId == null || saleCode == null)
    return redirect(providers.frontendCheckoutUrl());
+  providers.validateMercadoPagoReceipt(saleCode, receiptToken);
   String confirmedSaleCode = providers.completeMercadoPago(paymentId, saleCode);
   return redirect(providers.frontendReceiptUrl(confirmedSaleCode));
  }

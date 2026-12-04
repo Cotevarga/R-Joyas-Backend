@@ -11,6 +11,7 @@ import java.util.List;
 public class PurchaseOrder {
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
  @Column(name="sale_code",unique=true,nullable=false) private String saleCode;
+ @Column(name="receipt_token",unique=true) private String receiptToken;
  @Column(name="buyer_name",nullable=false) private String buyerName;
  @Column(name="buyer_email",nullable=false) private String buyerEmail;
  @Column(name="buyer_phone") private String buyerPhone;
@@ -39,6 +40,7 @@ public class PurchaseOrder {
  private List<OrderLine> items=new ArrayList<>();
 
  public Long getId(){return id;} public String getSaleCode(){return saleCode;} public void setSaleCode(String v){saleCode=v;}
+ public String getReceiptToken(){return receiptToken;} public void setReceiptToken(String v){receiptToken=v;}
  public String getBuyerName(){return buyerName;} public void setBuyerName(String v){buyerName=v;}
  public String getBuyerEmail(){return buyerEmail;} public void setBuyerEmail(String v){buyerEmail=v;}
  public String getBuyerPhone(){return buyerPhone;} public void setBuyerPhone(String v){buyerPhone=v;}

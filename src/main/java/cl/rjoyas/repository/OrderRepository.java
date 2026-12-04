@@ -10,6 +10,7 @@ import java.util.List;
 import java.time.LocalDateTime;
 public interface OrderRepository extends JpaRepository<PurchaseOrder,Long> {
  Optional<PurchaseOrder> findBySaleCode(String saleCode);
+ Optional<PurchaseOrder> findByReceiptToken(String receiptToken);
  Optional<PurchaseOrder> findByFlowToken(String flowToken);
  @Lock(LockModeType.PESSIMISTIC_WRITE)
  @Query("select p from PurchaseOrder p where p.saleCode = :saleCode")

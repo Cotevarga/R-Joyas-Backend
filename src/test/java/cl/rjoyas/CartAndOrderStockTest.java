@@ -7,14 +7,21 @@ import cl.rjoyas.repository.ProductRepository;
 import cl.rjoyas.repository.StockMovementRepository;
 import cl.rjoyas.service.OrderService;
 import cl.rjoyas.service.CreditNoteService;
+import cl.rjoyas.service.AuthService;
+import cl.rjoyas.service.PaymentProviderService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 @Transactional
 class CartAndOrderStockTest {
  @Autowired ProductRepository products;
@@ -23,6 +30,82 @@ class CartAndOrderStockTest {
  @Autowired OrderService orderService;
  @Autowired CreditNoteService creditNoteService;
  @Autowired AdminReportsController reports;
+ @Autowired MockMvc mvc;
+ @Autowired AuthService auth;
+ @Autowired PaymentProviderService paymentProviders;
+
+ @Test void shortSaleCodesRequirePrivateReceiptLinksAndPreserveLegacyLinks() throws Exception {
+  Product product=products.findBySku("A001").orElseThrow();
+  product.setStock(5);products.saveAndFlush(product);
+  var request=new OrderService.CreateFlowOrderRequest("Cliente","cliente@rjoyas.cl",null,null,
+   List.of(new OrderService.OrderItemRequest(product.getId(),1)));
+  var first=orderService.createFlowOrder(request);
+  var second=orderService.createPosSale(new OrderService.PosSaleRequest(null,null,null,null,
+   List.of(new OrderService.OrderItemRequest(product.getId(),1)),"CASH"),"admin@test");
+
+  assertTrue(first.saleCode().matches("RJ-\\d{6,}"));
+  assertTrue(second.saleCode().matches("RJ-\\d{6,}"));
+  assertNotEquals(first.saleCode(),second.saleCode());
+  assertTrue(first.receiptToken().matches("RC-[0-9A-F]{32}"));
+
+  mvc.perform(get("/api/v1/orders/"+first.saleCode()+"/invoice")).andExpect(status().isNotFound());
+  mvc.perform(get("/api/v1/orders/"+first.receiptToken()+"/invoice"))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.saleCode").value(first.saleCode()));
+  mvc.perform(get("/api/v1/admin/orders/"+first.saleCode()+"/invoice")).andExpect(status().isForbidden());
+  String admin=(String)auth.login("mariajosevarga@gmail.com","test-maria-password").get("accessToken");
+  mvc.perform(get("/api/v1/admin/orders/"+first.saleCode()+"/invoice").header("Authorization","Bearer "+admin))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.saleCode").value(first.saleCode()));
+
+  var legacy=orders.findBySaleCode(first.saleCode()).orElseThrow();
+  String legacyCode="RJ-4D7298D224474A51B402F594852CE132";
+  legacy.setReceiptToken(null);legacy.setSaleCode(legacyCode);orders.saveAndFlush(legacy);
+  mvc.perform(get("/api/v1/orders/"+legacyCode+"/invoice"))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.saleCode").value(legacyCode));
+ }
+
+ @Test void mercadoPagoReturnRequiresThePrivateReceiptToken() throws Exception {
+  Product product=products.findBySku("A001").orElseThrow();
+  product.setStock(2);products.saveAndFlush(product);
+  var order=orderService.createPendingOrder(new OrderService.CreateFlowOrderRequest(
+   "Cliente","cliente@rjoyas.cl",null,null,List.of(new OrderService.OrderItemRequest(product.getId(),1))),"MERCADOPAGO");
+  assertThrows(org.springframework.web.server.ResponseStatusException.class,
+   ()->paymentProviders.validateMercadoPagoReceipt(order.saleCode(),null));
+  assertThrows(org.springframework.web.server.ResponseStatusException.class,
+   ()->paymentProviders.validateMercadoPagoReceipt(order.saleCode(),"RC-INVALID"));
+  mvc.perform(get("/api/v1/payments/mercadopago/return")
+    .param("payment_id","123").param("external_reference",order.saleCode()).param("status","approved"))
+   .andExpect(status().isUnauthorized());
+  assertDoesNotThrow(()->paymentProviders.validateMercadoPagoReceipt(order.saleCode(),order.receiptToken()));
+ }
+
+ @Test void flowSandboxReturnsToThePrivateReceipt() throws Exception {
+  Product product=products.findBySku("A001").orElseThrow();
+  product.setStock(2);products.saveAndFlush(product);
+  var order=orderService.createFlowOrder(new OrderService.CreateFlowOrderRequest(
+   "Cliente","cliente@rjoyas.cl",null,null,List.of(new OrderService.OrderItemRequest(product.getId(),1))));
+  mvc.perform(get("/api/v1/payments/flow/return").param("token",order.flowToken()))
+   .andExpect(status().isFound())
+   .andExpect(header().string("Location","http://localhost:5173/comprobante/"+order.receiptToken()));
+  mvc.perform(get("/api/v1/orders/"+order.receiptToken()+"/invoice"))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.saleCode").value(order.saleCode()))
+   .andExpect(jsonPath("$.status").value("pagada"));
+ }
+
+ @Test void flowReturnPreservesLegacyReceiptLinks() throws Exception {
+  Product product=products.findBySku("A001").orElseThrow();
+  product.setStock(2);products.saveAndFlush(product);
+  var created=orderService.createFlowOrder(new OrderService.CreateFlowOrderRequest(
+   "Cliente","cliente@rjoyas.cl",null,null,List.of(new OrderService.OrderItemRequest(product.getId(),1))));
+  var order=orders.findBySaleCode(created.saleCode()).orElseThrow();
+  String legacyCode="RJ-4D7298D224474A51B402F594852CE132";
+  order.setReceiptToken(null);order.setSaleCode(legacyCode);orders.saveAndFlush(order);
+
+  mvc.perform(get("/api/v1/payments/flow/return").param("token",created.flowToken()))
+   .andExpect(status().isFound())
+   .andExpect(header().string("Location","http://localhost:5173/comprobante/"+legacyCode));
+  mvc.perform(get("/api/v1/orders/"+legacyCode+"/invoice"))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("pagada"));
+ }
 
  @Test void createsFlowOrderCalculatesTotalAndDeductsStockOnceAfterPayment() {
   Product product=products.findBySku("A001").orElseThrow();

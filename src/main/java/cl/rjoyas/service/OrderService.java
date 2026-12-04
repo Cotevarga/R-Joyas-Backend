@@ -37,7 +37,7 @@ public class OrderService {
    this(buyerName,buyerEmail,buyerPhone,shippingAddress,null,null,null,"RETIRO",BigDecimal.ZERO,items);
   }
  }
- public record FlowOrderResult(String saleCode,String flowToken,BigDecimal totalAmount,String status){}
+ public record FlowOrderResult(String saleCode,String flowToken,BigDecimal totalAmount,String status,String receiptToken){}
  public record InvoiceLine(Long id,String sku,String title,String size,String engraving,Integer quantity,BigDecimal unitPrice,
                            Integer discountPercent,BigDecimal subtotal){}
  public record InvoiceView(String saleCode,String flowOrder,String paymentMethod,String status,
@@ -69,6 +69,7 @@ public class OrderService {
   java.time.LocalDateTime now=java.time.LocalDateTime.now();
   PurchaseOrder order=new PurchaseOrder();
   order.setSaleCode("RJ-"+UUID.randomUUID().toString().replace("-","").toUpperCase());
+  order.setReceiptToken("RC-"+UUID.randomUUID().toString().replace("-","").toUpperCase(java.util.Locale.ROOT));
   order.setFlowToken(UUID.randomUUID().toString());
   order.setPaymentMethod(paymentMethod);
   order.setBuyerName(request.buyerName());order.setBuyerEmail(request.buyerEmail());
@@ -115,7 +116,10 @@ public class OrderService {
   order.setVatEnabled(logisticsSettings.isVatEnabled());order.setVatRatePercent(logisticsSettings.getVatRatePercent());
   order.setReservationExpiresAt(now.plusMinutes(RESERVATION_MINUTES));
   order=orders.save(order);
-  return new FlowOrderResult(order.getSaleCode(),order.getFlowToken(),order.getTotalAmount(),order.getStatus());
+  String saleCode=String.format(java.util.Locale.ROOT,"RJ-%06d",order.getId());
+  if(orders.findBySaleCode(saleCode).isPresent())throw new IllegalStateException("El código de venta ya existe: "+saleCode);
+  order.setSaleCode(saleCode);
+  return result(orders.saveAndFlush(order));
  }
 
  @Transactional
@@ -248,6 +252,18 @@ public class OrderService {
  @Transactional(readOnly=true)
  public InvoiceView getInvoice(String saleCode){
   PurchaseOrder order=orders.findBySaleCode(saleCode).orElseThrow(()->new NoSuchElementException("Comprobante no encontrado"));
+  return invoiceView(order);
+ }
+
+ @Transactional(readOnly=true)
+ public InvoiceView getPublicInvoice(String receiptToken){
+  PurchaseOrder order=orders.findByReceiptToken(receiptToken).orElseGet(() ->
+   orders.findBySaleCode(receiptToken).filter(existing->existing.getReceiptToken()==null)
+    .orElseThrow(()->new NoSuchElementException("Comprobante no encontrado")));
+  return invoiceView(order);
+ }
+
+ private InvoiceView invoiceView(PurchaseOrder order){
   List<InvoiceLine> lines=order.getItems().stream().map(line->new InvoiceLine(line.getId(),line.getProductSku(),line.getProductTitle(),
    line.getSelectedSize(),line.getEngravingText(),line.getQuantity(),line.getUnitPrice(),line.getDiscountPercent(),line.getSubtotal())).toList();
   return new InvoiceView(order.getSaleCode(),order.getFlowOrder(),order.getPaymentMethod(),order.getStatus(),order.getCreatedAt(),
@@ -292,7 +308,10 @@ public class OrderService {
   return orders.findBySaleCode(saleCode).orElseThrow(()->new NoSuchElementException("Orden no encontrada"));
  }
 
- private FlowOrderResult result(PurchaseOrder order){return new FlowOrderResult(order.getSaleCode(),order.getFlowToken(),order.getTotalAmount(),order.getStatus());}
+ private FlowOrderResult result(PurchaseOrder order){
+  return new FlowOrderResult(order.getSaleCode(),order.getFlowToken(),order.getTotalAmount(),order.getStatus(),
+   order.getReceiptToken()==null?order.getSaleCode():order.getReceiptToken());
+ }
  private AdminOrderView adminOrderView(PurchaseOrder order){
   return new AdminOrderView(order.getSaleCode(),order.getBuyerName(),order.getBuyerEmail(),order.getStatus(),
    order.getCreatedAt(),order.getTotalAmount(),order.getPaymentMethod(),order.getBuyerPhone(),

@@ -43,10 +43,10 @@ public class PaymentProviderService {
 
  public record CheckoutStart(String saleCode, String paymentMethod, BigDecimal totalAmount,
                              String redirectUrl, boolean pendingConfirmation, String bankAccountDetails,
-                             String whatsappNumber, String whatsappMessage) {
+                             String whatsappNumber, String whatsappMessage, String receiptToken) {
   public CheckoutStart(String saleCode, String paymentMethod, BigDecimal totalAmount, String redirectUrl,
-                       boolean pendingConfirmation, String bankAccountDetails) {
-   this(saleCode, paymentMethod, totalAmount, redirectUrl, pendingConfirmation, bankAccountDetails, null, null);
+                       boolean pendingConfirmation, String bankAccountDetails, String receiptToken) {
+   this(saleCode, paymentMethod, totalAmount, redirectUrl, pendingConfirmation, bankAccountDetails, null, null, receiptToken);
   }
  }
 
@@ -70,7 +70,7 @@ public class PaymentProviderService {
   String url = stringValue(response, "url");
   if (token == null || url == null) throw new IllegalStateException("Transbank devolvió una sesión incompleta");
   orders.updateFlowToken(order.saleCode(), token);
-  return new CheckoutStart(order.saleCode(), "WEBPAY", order.totalAmount(), url + "?token_ws=" + token, false, null);
+  return new CheckoutStart(order.saleCode(), "WEBPAY", order.totalAmount(), url + "?token_ws=" + token, false, null, order.receiptToken());
  }
 
  @Transactional
@@ -99,7 +99,7 @@ public class PaymentProviderService {
   body.put("payer", Map.of("email", savedOrder.getBuyerEmail()));
   body.put("notification_url", backendBaseUrl + "/api/v1/payments/mercadopago/webhook");
   body.put("back_urls", Map.of(
-   "success", backendBaseUrl + "/api/v1/payments/mercadopago/return",
+   "success", backendBaseUrl + "/api/v1/payments/mercadopago/return?receipt=" + order.receiptToken(),
    "failure", backendBaseUrl + "/api/v1/payments/mercadopago/return",
    "pending", backendBaseUrl + "/api/v1/payments/mercadopago/return"
   ));
@@ -115,7 +115,7 @@ public class PaymentProviderService {
   if (preferenceId == null || redirectUrl == null)
    throw new IllegalStateException("Mercado Pago devolvió una preferencia incompleta");
   orders.updateFlowToken(order.saleCode(), preferenceId);
-  return new CheckoutStart(order.saleCode(), "MERCADOPAGO", order.totalAmount(), redirectUrl, false, null);
+  return new CheckoutStart(order.saleCode(), "MERCADOPAGO", order.totalAmount(), redirectUrl, false, null, order.receiptToken());
  }
 
  @Transactional
@@ -123,7 +123,7 @@ public class PaymentProviderService {
   if (!methods.isBankTransferEnabled()) throw new IllegalStateException("La transferencia bancaria no está habilitada o configurada");
   var order = orders.createPendingOrder(request, "BANK_TRANSFER");
   String details = methods.availableMethods().bankAccountDetails();
-  return new CheckoutStart(order.saleCode(), "BANK_TRANSFER", order.totalAmount(), null, true, details);
+  return new CheckoutStart(order.saleCode(), "BANK_TRANSFER", order.totalAmount(), null, true, details, order.receiptToken());
  }
 
  @Transactional
@@ -132,7 +132,7 @@ public class PaymentProviderService {
   var order = orders.createPendingOrder(request, "WHATSAPP");
   var paymentSettings = methods.availableMethods();
   return new CheckoutStart(order.saleCode(), "WHATSAPP", order.totalAmount(), null, true, null,
-   paymentSettings.whatsappNumber(), paymentSettings.whatsappMessage());
+   paymentSettings.whatsappNumber(), paymentSettings.whatsappMessage(), order.receiptToken());
  }
 
  @Transactional
@@ -205,7 +205,18 @@ public class PaymentProviderService {
  }
 
  public String frontendReceiptUrl(String saleCode) {
-  return frontendBaseUrl.replaceAll("/+$", "") + "/comprobante/" + saleCode;
+  PurchaseOrder order = orders.getOrder(saleCode);
+  String receiptToken = order.getReceiptToken() == null ? order.getSaleCode() : order.getReceiptToken();
+  return frontendBaseUrl.replaceAll("/+$", "") + "/comprobante/" + receiptToken;
+ }
+
+ public void validateMercadoPagoReceipt(String saleCode, String receiptToken) {
+  PurchaseOrder order = orders.getOrder(saleCode);
+  requireProviderOrder(order, "MERCADOPAGO");
+  String expected = order.getReceiptToken();
+  if (expected != null && (receiptToken == null || !MessageDigest.isEqual(
+   expected.getBytes(StandardCharsets.UTF_8), receiptToken.getBytes(StandardCharsets.UTF_8))))
+   throw new ResponseStatusException(UNAUTHORIZED, "Enlace de comprobante inválido");
  }
 
  public String frontendCheckoutUrl() { return frontendBaseUrl.replaceAll("/+$", "") + "/checkout?payment=cancelled"; }

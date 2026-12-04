@@ -13,8 +13,11 @@ public class OrderController {
  private final OrderService orders;
  public OrderController(OrderService orders){this.orders=orders;}
 
- @GetMapping("/orders/{saleCode}/invoice")
- public OrderService.InvoiceView invoice(@PathVariable String saleCode){return orders.getInvoice(saleCode);}
+ @GetMapping("/orders/{receiptToken}/invoice")
+ public OrderService.InvoiceView invoice(@PathVariable String receiptToken){return orders.getPublicInvoice(receiptToken);}
+
+ @GetMapping("/admin/orders/{saleCode}/invoice")
+ public OrderService.InvoiceView adminInvoice(@PathVariable String saleCode){return orders.getInvoice(saleCode);}
 
  @GetMapping("/admin/orders")
  public List<OrderService.AdminOrderView> adminOrders(@RequestParam(required=false) String status){return orders.listOrders(status);}
