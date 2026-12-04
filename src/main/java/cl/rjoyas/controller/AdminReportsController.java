@@ -4,6 +4,7 @@ import cl.rjoyas.entity.*;
 import cl.rjoyas.repository.*;
 import cl.rjoyas.service.OrderService;
 import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -73,18 +74,21 @@ public class AdminReportsController {
  @GetMapping("/export.xlsx")
  @Transactional(readOnly=true)
  public ResponseEntity<byte[]> export(@RequestParam(required=false) LocalDate from,@RequestParam(required=false) LocalDate to,
-                                     @RequestParam(defaultValue="all") String section) throws IOException{
+                                     @RequestParam(defaultValue="all") String section,
+                                     @RequestParam(required=false) String status) throws IOException{
   if(from!=null&&to!=null&&from.isAfter(to))throw new IllegalArgumentException("La fecha Desde debe ser anterior a Hasta");
   try(Workbook workbook=new XSSFWorkbook();ByteArrayOutputStream output=new ByteArrayOutputStream()){
    switch(section.toLowerCase(Locale.ROOT)){
     case "all"->{
-     salesSheet(workbook.createSheet("Ventas y boletas"),from,to);
+     salesSheet(workbook.createSheet("Ventas"),from,to,null);
+     creditNotesSheet(workbook.createSheet("Notas de crédito"),from,to);
      customersSheet(workbook.createSheet("Clientes"),from,to);
      catalogSheet(workbook.createSheet("Catálogo"));
      messagesSheet(workbook.createSheet("Mensajes y reclamos"),from,to);
      profitabilitySheet(workbook.createSheet("Ganancias"),from,to);
     }
-    case "sales"->salesSheet(workbook.createSheet("Ventas y boletas"),from,to);
+    case "sales"->salesSheet(workbook.createSheet("Ventas"),from,to,status);
+    case "credit-notes"->creditNotesSheet(workbook.createSheet("Notas de crédito"),from,to);
     case "users"->customersSheet(workbook.createSheet("Clientes"),from,to);
     case "catalog"->catalogSheet(workbook.createSheet("Catálogo"));
     case "messages"->messagesSheet(workbook.createSheet("Mensajes y reclamos"),from,to);
@@ -98,21 +102,38 @@ public class AdminReportsController {
   }
  }
 
- private void salesSheet(Sheet sheet,LocalDate from,LocalDate to){
-  header(sheet,"Tipo","Código","Cliente","Correo","Estado","Fecha","Total CLP");
+ private void salesSheet(Sheet sheet,LocalDate from,LocalDate to,String status){
+  header(sheet,"Código de venta","Cliente","Correo","Teléfono","Medio de pago","Estado",
+   "Fecha de creación","Fecha de pago","Neto CLP","IVA CLP","Despacho CLP","Total CLP");
   int rowIndex=1;
   for(PurchaseOrder order:orders.findAll()){
-   if(!inRange(order.getCreatedAt(),from,to))continue;
-   Row row=sheet.createRow(rowIndex++);text(row,0,"Venta");text(row,1,order.getSaleCode());text(row,2,order.getBuyerName());
-   text(row,3,order.getBuyerEmail());text(row,4,order.getStatus());text(row,5,formatDate(order.getCreatedAt()));number(row,6,order.getTotalAmount());
+   if(!inRange(order.getCreatedAt(),from,to)
+    ||(status!=null&&!status.isBlank()&&!status.equalsIgnoreCase(order.getStatus())))continue;
+   Row row=sheet.createRow(rowIndex++);text(row,0,order.getSaleCode());text(row,1,order.getBuyerName());
+   text(row,2,order.getBuyerEmail());text(row,3,order.getBuyerPhone());text(row,4,order.getPaymentMethod());
+   text(row,5,order.getStatus());text(row,6,formatDate(order.getCreatedAt()));
+   text(row,7,order.getPaidAt()==null?"":formatDate(order.getPaidAt()));number(row,8,order.getNetAmount());
+   number(row,9,order.getTaxAmount());number(row,10,order.getShippingCost());number(row,11,order.getTotalAmount());
   }
+  autosize(sheet,12);
+ }
+
+ private void creditNotesSheet(Sheet sheet,LocalDate from,LocalDate to){
+  header(sheet,"Folio NC","Venta asociada","Cliente","RUT","Correo","Teléfono","Motivo",
+   "Fecha de emisión","Productos y cantidades","Monto reembolsado CLP");
+  int rowIndex=1;
   for(CreditNote note:creditNotes.findAll()){
    if(!inRange(note.getCreatedAt(),from,to))continue;
-   Row row=sheet.createRow(rowIndex++);text(row,0,"Nota de crédito");text(row,1,note.getCode());
-   text(row,2,note.getOrder().getBuyerName());text(row,3,note.getOrder().getBuyerEmail());text(row,4,"EMITIDA");
-   text(row,5,formatDate(note.getCreatedAt()));number(row,6,note.getAmount().negate());
+   PurchaseOrder order=note.getOrder();
+   String items=note.getItems().stream()
+    .map(item->item.getProductSku()+" × "+item.getQuantity())
+    .collect(java.util.stream.Collectors.joining("; "));
+   Row row=sheet.createRow(rowIndex++);text(row,0,note.getCode());text(row,1,order.getSaleCode());
+   text(row,2,order.getBuyerName());text(row,3,order.getBuyerRut());text(row,4,order.getBuyerEmail());
+   text(row,5,order.getBuyerPhone());text(row,6,note.getReason());text(row,7,formatDate(note.getCreatedAt()));
+   text(row,8,items);number(row,9,note.getAmount());
   }
-  autosize(sheet,7);
+  autosize(sheet,10);
  }
 
  private void customersSheet(Sheet sheet,LocalDate from,LocalDate to){
@@ -192,5 +213,26 @@ public class AdminReportsController {
  private void text(Row row,int column,String value){if(value!=null)row.createCell(column).setCellValue(value);}
  private void number(Row row,int column,Number value){if(value!=null)row.createCell(column).setCellValue(value.doubleValue());}
  private void number(Row row,int column,BigDecimal value){if(value!=null)row.createCell(column).setCellValue(value.doubleValue());}
- private void autosize(Sheet sheet,int columns){for(int i=0;i<columns;i++)sheet.autoSizeColumn(i);}
+ private void autosize(Sheet sheet,int columns){
+  Workbook workbook=sheet.getWorkbook();
+  Font headingFont=workbook.createFont();headingFont.setBold(true);headingFont.setColor(IndexedColors.WHITE.getIndex());
+  CellStyle headingStyle=workbook.createCellStyle();headingStyle.setFont(headingFont);
+  headingStyle.setFillForegroundColor(IndexedColors.GREY_80_PERCENT.getIndex());
+  headingStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+  headingStyle.setWrapText(true);headingStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+  CellStyle bodyStyle=workbook.createCellStyle();bodyStyle.setWrapText(true);
+  bodyStyle.setVerticalAlignment(VerticalAlignment.TOP);
+  for(Row row:sheet){
+   for(Cell cell:row)cell.setCellStyle(row.getRowNum()==0?headingStyle:bodyStyle);
+  }
+  if(sheet.getRow(0)!=null)sheet.getRow(0).setHeightInPoints(30);
+  sheet.createFreezePane(0,1);
+  if(sheet.getLastRowNum()>0)sheet.setAutoFilter(new CellRangeAddress(0,sheet.getLastRowNum(),0,columns-1));
+  sheet.setDisplayGridlines(false);sheet.setFitToPage(true);sheet.setAutobreaks(true);
+  PrintSetup printSetup=sheet.getPrintSetup();printSetup.setLandscape(true);printSetup.setFitWidth((short)1);printSetup.setFitHeight((short)0);
+  for(int i=0;i<columns;i++){
+   sheet.autoSizeColumn(i);
+   sheet.setColumnWidth(i,Math.min(sheet.getColumnWidth(i),60*256));
+  }
+ }
 }
