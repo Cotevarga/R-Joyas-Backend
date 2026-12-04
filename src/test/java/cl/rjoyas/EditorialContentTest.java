@@ -125,6 +125,9 @@ class EditorialContentTest {
       "buttonText":"","buttonUrl":null,"targetUrl":null,"sortOrder":2,"active":true}
      """))
    .andExpect(status().isCreated())
+   .andExpect(jsonPath("$.title").value(""))
+   .andExpect(jsonPath("$.buttonText").value(""))
+   .andExpect(jsonPath("$.buttonUrl").value(""))
    .andExpect(jsonPath("$.imageUrl").value("https://images.example/hero-clean.jpg"))
    .andReturn();
   long imageOnlySlideId = new com.fasterxml.jackson.databind.ObjectMapper()
@@ -139,6 +142,8 @@ class EditorialContentTest {
      """))
    .andExpect(status().isCreated())
    .andExpect(jsonPath("$.active").value(true))
+   .andExpect(jsonPath("$.title").value(""))
+   .andExpect(jsonPath("$.buttonText").value(""))
    .andExpect(jsonPath("$.buttonUrl").value("/catalogo"))
    .andReturn();
   long promoId = new com.fasterxml.jackson.databind.ObjectMapper()

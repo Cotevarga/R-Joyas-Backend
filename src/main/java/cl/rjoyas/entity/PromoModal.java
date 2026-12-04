@@ -15,7 +15,7 @@ public class PromoModal {
  private Long id;
  @Column(nullable = false)
  private boolean active;
- @Column
+ @Column(nullable = false)
  private String title;
  @Column(columnDefinition = "TEXT")
  private String subtitle;
@@ -23,9 +23,9 @@ public class PromoModal {
  private String description;
  @Column(name = "image_url", columnDefinition = "TEXT")
  private String imageUrl;
- @Column(name = "button_text")
+ @Column(name = "button_text", nullable = false)
  private String buttonText;
- @Column(name = "target_url", columnDefinition = "TEXT")
+ @Column(name = "target_url", nullable = false, columnDefinition = "TEXT")
  private String targetUrl;
 
  public Long getId() { return id; }

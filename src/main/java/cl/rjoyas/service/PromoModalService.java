@@ -61,13 +61,15 @@ public class PromoModalService {
   modal.setDescription(optionalText(request.description()));
   modal.setImageUrl(request.imageUrl().trim());
   modal.setButtonText(optionalText(request.buttonText()));
-  modal.setTargetUrl(optionalText(request.buttonUrl()) != null
-   ? optionalText(request.buttonUrl()) : optionalText(request.targetUrl()));
+  modal.setTargetUrl(preferredText(request.buttonUrl(), request.targetUrl()));
   return view(repository.save(modal));
  }
 
  private boolean blank(String value) { return value == null || value.isBlank(); }
- private String optionalText(String value) { return blank(value) ? null : value.trim(); }
+ private String optionalText(String value) { return blank(value) ? "" : value.trim(); }
+ private String preferredText(String primary, String legacy) {
+  return blank(primary) ? optionalText(legacy) : optionalText(primary);
+ }
  private PromoView view(PromoModal modal) {
   return new PromoView(modal.getId(), modal.isActive(), modal.getTitle(), modal.getSubtitle(), modal.getDescription(),
    modal.getImageUrl(), modal.getButtonText(), modal.getTargetUrl(), modal.getTargetUrl());
