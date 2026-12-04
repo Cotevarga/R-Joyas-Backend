@@ -14,9 +14,9 @@ public class PromoModalService {
 
  public PromoModalService(PromoModalRepository repository) { this.repository = repository; }
 
- public record PromoRequest(boolean active, String title, String subtitle, String description, String imageUrl,
+ public record PromoRequest(boolean active, String title, String subtitle, String description, String imageUrl, String mediaType,
                             String buttonText, String buttonUrl, String targetUrl) {}
- public record PromoView(Long id, boolean active, String title, String subtitle, String description, String imageUrl,
+ public record PromoView(Long id, boolean active, String title, String subtitle, String description, String imageUrl, String mediaType,
                          String buttonText, String buttonUrl, String targetUrl) {}
 
  @Transactional(readOnly = true)
@@ -46,7 +46,7 @@ public class PromoModalService {
 
  private PromoView save(Long id, PromoRequest request) {
   if (request == null || blank(request.imageUrl()))
-   throw new IllegalArgumentException("La imagen de la ventana promocional es obligatoria");
+   throw new IllegalArgumentException("La imagen o video de la ventana promocional es obligatorio");
   PromoModal modal;
   if (id == null) {
    modal = new PromoModal();
@@ -66,6 +66,7 @@ public class PromoModalService {
   modal.setSubtitle(optionalText(request.subtitle()));
   modal.setDescription(optionalText(request.description()));
   modal.setImageUrl(request.imageUrl().trim());
+  modal.setMediaType(normalizeMediaType(request.mediaType()));
   modal.setButtonText(optionalText(request.buttonText()));
   modal.setTargetUrl(preferredText(request.buttonUrl(), request.targetUrl()));
   return view(repository.save(modal));
@@ -76,8 +77,14 @@ public class PromoModalService {
  private String preferredText(String primary, String legacy) {
   return blank(primary) ? optionalText(legacy) : optionalText(primary);
  }
+ private String normalizeMediaType(String mediaType) {
+  String normalized = blank(mediaType) ? "IMAGE" : mediaType.trim().toUpperCase(java.util.Locale.ROOT);
+  if (!normalized.equals("IMAGE") && !normalized.equals("VIDEO"))
+   throw new IllegalArgumentException("El tipo de medio debe ser IMAGE o VIDEO");
+  return normalized;
+ }
  private PromoView view(PromoModal modal) {
   return new PromoView(modal.getId(), modal.isActive(), modal.getTitle(), modal.getSubtitle(), modal.getDescription(),
-   modal.getImageUrl(), modal.getButtonText(), modal.getTargetUrl(), modal.getTargetUrl());
+   modal.getImageUrl(), modal.getMediaType(), modal.getButtonText(), modal.getTargetUrl(), modal.getTargetUrl());
  }
 }

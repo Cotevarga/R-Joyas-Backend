@@ -20,6 +20,8 @@ public class PromoModal {
  private String description;
  @Column(name = "image_url", columnDefinition = "TEXT")
  private String imageUrl;
+ @Column(name = "media_type")
+ private String mediaType = "IMAGE";
  @Column(name = "button_text", nullable = false)
  private String buttonText;
  @Column(name = "target_url", nullable = false, columnDefinition = "TEXT")
@@ -37,6 +39,8 @@ public class PromoModal {
  public void setDescription(String value) { description = value; }
  public String getImageUrl() { return imageUrl; }
  public void setImageUrl(String value) { imageUrl = value; }
+ public String getMediaType() { return mediaType == null ? "IMAGE" : mediaType; }
+ public void setMediaType(String value) { mediaType = value; }
  public String getButtonText() { return buttonText; }
  public void setButtonText(String value) { buttonText = value; }
  public String getTargetUrl() { return targetUrl; }

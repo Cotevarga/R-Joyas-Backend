@@ -15,9 +15,9 @@ public class HeroSlideService {
 
  public HeroSlideService(HeroSlideRepository repository) { this.repository = repository; }
 
- public record SlideRequest(String title, String subtitle, String imageUrl, String buttonText,
+ public record SlideRequest(String title, String subtitle, String imageUrl, String mediaType, String buttonText,
                             String buttonUrl, String targetUrl, int sortOrder, boolean active) {}
- public record SlideView(Long id, String title, String subtitle, String imageUrl, String buttonText,
+ public record SlideView(Long id, String title, String subtitle, String imageUrl, String mediaType, String buttonText,
                          String buttonUrl, String targetUrl, int sortOrder, boolean active) {}
 
  @Transactional(readOnly = true)
@@ -55,13 +55,14 @@ public class HeroSlideService {
 
  private SlideView save(Long id, SlideRequest request) {
   if (request == null || blank(request.imageUrl()))
-   throw new IllegalArgumentException("La imagen del slide es obligatoria");
+   throw new IllegalArgumentException("La imagen o video del slide es obligatorio");
   if (request.sortOrder() < 0) throw new IllegalArgumentException("El orden no puede ser negativo");
   HeroSlide slide = id == null ? new HeroSlide() : repository.findById(id)
    .orElseThrow(() -> new NoSuchElementException("Slide no encontrado"));
   slide.setTitle(optionalText(request.title()));
   slide.setSubtitle(optionalText(request.subtitle()));
   slide.setImageUrl(request.imageUrl().trim());
+  slide.setMediaType(normalizeMediaType(request.mediaType()));
   slide.setButtonText(optionalText(request.buttonText()));
   slide.setTargetUrl(preferredText(request.buttonUrl(), request.targetUrl()));
   slide.setSortOrder(request.sortOrder());
@@ -74,8 +75,14 @@ public class HeroSlideService {
  private String preferredText(String primary, String legacy) {
   return blank(primary) ? optionalText(legacy) : optionalText(primary);
  }
+ private String normalizeMediaType(String mediaType) {
+  String normalized = blank(mediaType) ? "IMAGE" : mediaType.trim().toUpperCase(java.util.Locale.ROOT);
+  if (!normalized.equals("IMAGE") && !normalized.equals("VIDEO"))
+   throw new IllegalArgumentException("El tipo de medio debe ser IMAGE o VIDEO");
+  return normalized;
+ }
  private SlideView view(HeroSlide slide) {
-  return new SlideView(slide.getId(), slide.getTitle(), slide.getSubtitle(), slide.getImageUrl(),
+  return new SlideView(slide.getId(), slide.getTitle(), slide.getSubtitle(), slide.getImageUrl(), slide.getMediaType(),
    slide.getButtonText(), slide.getTargetUrl(), slide.getTargetUrl(), slide.getSortOrder(), slide.isActive());
  }
 }

@@ -11,4 +11,6 @@ public class ImageStorageController {
  public ImageStorageController(ImageStorageService storage){this.storage=storage;}
  @PostMapping("/images")
  public ImageStorageService.StoredImage upload(@RequestParam("image") MultipartFile image){return storage.store(image);}
+ @PostMapping("/videos")
+ public ImageStorageService.StoredVideo uploadVideo(@RequestParam("video") MultipartFile video){return storage.storeVideo(video);}
 }

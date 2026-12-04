@@ -110,11 +110,12 @@ class EditorialContentTest {
     .header("Authorization", "Bearer " + token)
     .contentType(MediaType.APPLICATION_JSON)
     .content("""
-     {"title":"Colección de otoño","subtitle":"Piezas de plata 925","imageUrl":"https://images.example/hero.jpg",
+     {"title":"Colección de otoño","subtitle":"Piezas de plata 925","imageUrl":"https://videos.example/hero.mp4","mediaType":"VIDEO",
       "buttonText":"Ver joyas","targetUrl":"/catalogo","sortOrder":1,"active":true}
      """))
    .andExpect(status().isCreated())
    .andExpect(jsonPath("$.title").value("Colección de otoño"))
+   .andExpect(jsonPath("$.mediaType").value("VIDEO"))
    .andReturn();
   long id = new com.fasterxml.jackson.databind.ObjectMapper().readTree(created.getResponse().getContentAsString()).get("id").asLong();
 
@@ -154,9 +155,10 @@ class EditorialContentTest {
     .header("Authorization", "Bearer " + token)
     .contentType(MediaType.APPLICATION_JSON)
     .content("""
-     {"active":false,"imageUrl":"https://images.example/promo-second.jpg"}
+     {"active":false,"imageUrl":"https://videos.example/promo-second.mp4","mediaType":"VIDEO"}
      """))
    .andExpect(status().isCreated())
+   .andExpect(jsonPath("$.mediaType").value("VIDEO"))
    .andReturn();
   long secondPromoId = new com.fasterxml.jackson.databind.ObjectMapper()
    .readTree(secondPromo.getResponse().getContentAsString()).get("id").asLong();

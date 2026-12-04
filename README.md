@@ -15,7 +15,7 @@ mvn test
 mvn spring-boot:run
 ```
 
-La API escucha en `http://localhost:8080`. En el arranque, si la base de datos no contiene productos, el catálogo inicial se importa desde `docs/Catálogo_2026.xlsx`. Luego, los productos del maestro `docs/Maestro_Productos.xlsx` que aún no existan por SKU se agregan sin modificar los registros existentes; sus costos, pesos, precios de venta y stock disponible se leen de `docs/Joyas.xlsx`. Las imágenes se sirven desde `Fotos/` bajo `/uploads/fotos/**`. Ambas rutas son relativas al directorio del backend y pueden reemplazarse con `APP_DOCS_DIR` y `APP_FOTOS_DIR`.
+La API escucha en `http://localhost:8080`. En el arranque, si la base de datos no contiene productos, el catálogo inicial se importa desde `docs/Catálogo_2026.xlsx`. Luego, los productos de `docs/Maestro_Productos.xlsx` que aún no existan por SKU se agregan sin modificar los registros existentes. Para esos productos, `docs/Joyas.xlsx` aporta el costo y peso promedio de las filas con el mismo nombre, el precio de `Precio Venta` y el stock contado desde las filas con estado `Disponible`; quedan `Activo` si tienen stock y `Agotado` si no. Las imágenes se sirven desde `Fotos/` bajo `/uploads/fotos/**`. Estas rutas son relativas al directorio del backend y pueden reemplazarse con `APP_DOCS_DIR` y `APP_FOTOS_DIR`.
 
 ## Configuración
 
