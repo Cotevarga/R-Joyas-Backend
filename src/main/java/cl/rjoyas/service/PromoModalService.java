@@ -47,14 +47,20 @@ public class PromoModalService {
  private PromoView save(Long id, PromoRequest request) {
   if (request == null || blank(request.imageUrl()))
    throw new IllegalArgumentException("La imagen de la ventana promocional es obligatoria");
-  PromoModal modal = id == null ? new PromoModal() : repository.findById(id).orElseGet(() -> {
-   if (id == 1L) {
-    PromoModal legacy = new PromoModal();
-    legacy.setId(1L);
-    return legacy;
-   }
-   throw new NoSuchElementException("Ventana promocional no encontrada");
-  });
+  PromoModal modal;
+  if (id == null) {
+   modal = new PromoModal();
+   modal.setId(repository.findHighestId() + 1);
+  } else {
+   modal = repository.findById(id).orElseGet(() -> {
+    if (id == 1L) {
+     PromoModal legacy = new PromoModal();
+     legacy.setId(1L);
+     return legacy;
+    }
+    throw new NoSuchElementException("Ventana promocional no encontrada");
+   });
+  }
   modal.setActive(request.active());
   modal.setTitle(optionalText(request.title()));
   modal.setSubtitle(optionalText(request.subtitle()));

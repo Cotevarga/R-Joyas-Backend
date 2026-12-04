@@ -9,6 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Map;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -149,6 +150,18 @@ class EditorialContentTest {
   long promoId = new com.fasterxml.jackson.databind.ObjectMapper()
    .readTree(createdPromo.getResponse().getContentAsString()).get("id").asLong();
 
+  var secondPromo = mvc.perform(post("/api/v1/admin/promo-modal")
+    .header("Authorization", "Bearer " + token)
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("""
+     {"active":false,"imageUrl":"https://images.example/promo-second.jpg"}
+     """))
+   .andExpect(status().isCreated())
+   .andReturn();
+  long secondPromoId = new com.fasterxml.jackson.databind.ObjectMapper()
+   .readTree(secondPromo.getResponse().getContentAsString()).get("id").asLong();
+  assertNotEquals(promoId, secondPromoId);
+
   mvc.perform(get("/api/v1/promo-modal"))
    .andExpect(status().isOk())
    .andExpect(jsonPath("$.length()").value(2));
@@ -165,6 +178,8 @@ class EditorialContentTest {
    .andExpect(status().isOk())
    .andExpect(jsonPath("$.length()").value(1));
   mvc.perform(delete("/api/v1/admin/promo-modal/" + promoId).header("Authorization", "Bearer " + token))
+   .andExpect(status().isNoContent());
+  mvc.perform(delete("/api/v1/admin/promo-modal/" + secondPromoId).header("Authorization", "Bearer " + token))
    .andExpect(status().isNoContent());
   mvc.perform(delete("/api/v1/admin/hero-slides/" + id).header("Authorization", "Bearer " + token))
    .andExpect(status().isNoContent());
