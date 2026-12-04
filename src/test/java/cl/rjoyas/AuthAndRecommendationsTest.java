@@ -1,10 +1,12 @@
 package cl.rjoyas;
 
 import cl.rjoyas.service.AuthService;
+import cl.rjoyas.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,11 +17,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class AuthAndRecommendationsTest {
  @Autowired AuthService authService;
+ @Autowired UserRepository users;
  @Autowired MockMvc mvc;
 
- @Test void loginReturnsUsableJwtAndRecommendationsAreAvailable() throws Exception {
+ @Test @Transactional void loginRestoresConfiguredAdminRoleAndRecommendationsAreAvailable() throws Exception {
+  var maria=users.findByEmail("mariajosevarga@gmail.com").orElseThrow();
+  maria.setRole("customer");
+  users.save(maria);
   Map<String,Object> login=authService.login("mariajosevarga@gmail.com","test-maria-password");
   assertNotNull(login.get("accessToken"));
+  assertEquals("admin",((Map<?,?>)login.get("user")).get("role"));
   mvc.perform(get("/api/v1/admin/products").header("Authorization","Bearer "+login.get("accessToken")))
    .andExpect(status().isOk());
 

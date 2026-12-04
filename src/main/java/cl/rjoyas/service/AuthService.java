@@ -38,6 +38,10 @@ public class AuthService {
   User user=users.findByEmail(normalizeEmail(email)).orElseThrow(()->new NoSuchElementException("Credenciales inválidas"));
   if(!user.isEnabled())throw new NoSuchElementException("La cuenta está desactivada");
   if(user.getPasswordHash()==null||!encoder.matches(password,user.getPasswordHash()))throw new NoSuchElementException("Credenciales inválidas");
+  if(isOfficialAdmin(user.getEmail())&&!"admin".equalsIgnoreCase(user.getRole())){
+   user.setRole("admin");
+   user=users.save(user);
+  }
   return session(user);
  }
 
